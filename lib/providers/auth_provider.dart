@@ -62,14 +62,14 @@ class AuthProvider extends ChangeNotifier {
 
   // ─── Login ──────────────────────────────────────────────────────────────────
 
-  /// Login ke API menggunakan email & password.
+  /// Login ke API menggunakan username & password.
   /// Return true jika berhasil, false jika gagal.
-  Future<bool> login(String email, String password) async {
+  Future<bool> login(String username, String password) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
-    final result = await _authService.login(email: email, password: password);
+    final result = await _authService.login(username: username, password: password);
 
     if (result.success) {
       // Simpan token ke secure storage

@@ -19,7 +19,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen>
     with TickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
+  final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   bool _rememberMe = false;
@@ -74,7 +74,7 @@ class _LoginScreenState extends State<LoginScreen>
 
   @override
   void dispose() {
-    _emailController.dispose();
+    _usernameController.dispose();
     _passwordController.dispose();
     _entryController.dispose();
     _shakeController.dispose();
@@ -87,7 +87,7 @@ class _LoginScreenState extends State<LoginScreen>
     if (!_formKey.currentState!.validate()) return;
 
     final success = await context.read<AuthProvider>().login(
-          _emailController.text.trim(),
+          _usernameController.text.trim(),
           _passwordController.text,
         );
 
@@ -292,7 +292,7 @@ class _LoginScreenState extends State<LoginScreen>
               ),
               const SizedBox(height: 4),
               Text(
-                'Gunakan email & password yang terdaftar di SMKN 1 Magelang',
+                'Gunakan username & password yang terdaftar di SMKN 1 Magelang',
                 style: TextStyle(
                   fontSize: 12.5,
                   color: Colors.grey.shade500,
@@ -307,25 +307,22 @@ class _LoginScreenState extends State<LoginScreen>
                 const SizedBox(height: 16),
               ],
 
-              // ── Email Field ──────────────────────────────────────────────
+              // ── Username Field ──────────────────────────────────────────
               TextFormField(
-                key: const Key('login_email_field'),
-                controller: _emailController,
-                keyboardType: TextInputType.emailAddress,
+                key: const Key('login_username_field'),
+                controller: _usernameController,
+                keyboardType: TextInputType.text,
                 textInputAction: TextInputAction.next,
                 enabled: !isLoading,
                 onChanged: (_) => context.read<AuthProvider>().clearError(),
                 decoration: _inputDecoration(
-                  label: 'Email',
-                  hint: 'siswa@smkn1magelang.sch.id',
-                  icon: Icons.email_outlined,
+                  label: 'Username',
+                  hint: 'Masukkan username kamu',
+                  icon: Icons.person_outline_rounded,
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Email tidak boleh kosong';
-                  }
-                  if (!value.contains('@')) {
-                    return 'Format email tidak valid';
+                    return 'Username tidak boleh kosong';
                   }
                   return null;
                 },

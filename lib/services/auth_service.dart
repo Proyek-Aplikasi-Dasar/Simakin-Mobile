@@ -27,29 +27,31 @@ class AuthResult {
 
 /// AuthService — Mengelola komunikasi dengan endpoint autentikasi Laravel.
 ///
-/// Endpoint yang didukung (standar Laravel Sanctum):
-/// POST /api/login   → { data: { user: {...}, token: '...' } }
-///                  → { user: {...}, token: '...' }
-///                  → { access_token: '...', user: {...} }
+/// Endpoint yang didukung (simakin-api branch develop):
+/// POST /api/login   → { user: {...}, token: '...' }
+///   Request body  : { username: '...', password: '...' }
+///   Header wajib  : X-Client: mobile  (agar backend kembalikan token, bukan session)
 /// POST /api/logout  → 200 OK (invalidate token di server)
 /// GET  /api/user    → data user yang sedang login
 ///
-/// Untuk mengubah pola response, sesuaikan blok _parseLoginResponse.
+/// Catatan backend (LoginController):
+///   - Field login adalah `username` (bukan email)
+///   - Tanpa header X-Client: mobile → siswa di-reject oleh backend
+///   - Header sudah ditambahkan secara global di ApiClient._buildMobileHeader()
 class AuthService {
   final Dio _dio = ApiClient().dio;
 
-  /// Login dengan identifier (email atau NIS) dan password.
-  /// Mendukung dua tipe field: `email` (default) atau `identifier` (NIS/username).
+  /// Login dengan username & password ke API SimakIn.
   /// Return [AuthResult.success] jika berhasil, [AuthResult.failure] jika gagal.
   Future<AuthResult> login({
-    required String email,
+    required String username,
     required String password,
   }) async {
     try {
       final response = await _dio.post(
         '/login',
         data: {
-          'email': email,
+          'username': username,
           'password': password,
         },
       );
@@ -64,26 +66,11 @@ class AuthService {
 
   /// Login dengan identifier fleksibel (bisa email, NIS, atau username).
   /// Digunakan jika BE menggunakan field `identifier` yang bisa berupa email/NIS.
+  /// DEPRECATED — simakin-api menggunakan `username`, gunakan login() langsung.
   Future<AuthResult> loginWithIdentifier({
     required String identifier,
     required String password,
-  }) async {
-    try {
-      final response = await _dio.post(
-        '/login',
-        data: {
-          'identifier': identifier,
-          'password': password,
-        },
-      );
-
-      return _parseLoginResponse(response.data);
-    } on DioException catch (e) {
-      return AuthResult.failure(_parseDioError(e));
-    } catch (e) {
-      return AuthResult.failure('Terjadi kesalahan tidak terduga: $e');
-    }
-  }
+  }) => login(username: identifier, password: password);
 
   // ─── Parser Response ──────────────────────────────────────────────────────
   // Mendukung berbagai pola response JSON dari Laravel:

@@ -16,6 +16,9 @@ class ApiClient {
     return _instance!;
   }
 
+  /// Reset singleton — gunakan saat base URL berubah (misal: switch environment).
+  static void reset() => _instance = null;
+
   ApiClient._internal() {
     _dio = Dio(
       BaseOptions(
@@ -26,6 +29,10 @@ class ApiClient {
         headers: {
           'Accept': 'application/json',
           'Content-Type': 'application/json',
+          // Wajib untuk simakin-api: memberi tahu backend ini adalah client mobile
+          // agar backend mengembalikan token (bukan session cookie SPA/web).
+          // Lihat: LoginController.php — if ($request->header('X-Client') === 'mobile')
+          'X-Client': 'mobile',
         },
       ),
     );

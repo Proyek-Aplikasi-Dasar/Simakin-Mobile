@@ -4,11 +4,13 @@ import 'api_client.dart';
 
 /// PengajuanService — Mengelola komunikasi langsung dengan endpoint API Pengajuan PKL.
 ///
-/// Endpoint Laravel yang didukung:
-/// GET    /api/pengajuan          → daftar pengajuan milik siswa
-/// POST   /api/pengajuan          → buat pengajuan baru
-/// GET    /api/pengajuan/{id}     → detail pengajuan
-/// DELETE /api/pengajuan/{id}     → batalkan pengajuan (jika masih pending)
+/// Endpoint simakin-api (branch develop):
+/// GET    /api/pengajuan-pkl          → daftar pengajuan milik siswa
+/// POST   /api/pengajuan-pkl          → buat pengajuan baru
+///   Body: { perusahaan_id: int, gelombang_id: int }
+///   Middleware: role:siswa + profil.confirmed
+/// GET    /api/pengajuan-pkl/{id}     → detail pengajuan
+/// DELETE /api/pengajuan-pkl/{id}     → batalkan pengajuan (jika masih pending)
 class PengajuanService {
   final Dio _dio = ApiClient().dio;
 
@@ -47,7 +49,7 @@ class PengajuanService {
   /// Ambil daftar pengajuan PKL milik siswa yang sedang login.
   Future<List<PengajuanModel>> getMyPengajuan() async {
     try {
-      final response = await _dio.get('/pengajuan');
+      final response = await _dio.get('/pengajuan-pkl');
       return _parseList(response.data);
     } on DioException catch (e) {
       throw Exception(ApiClient.parseErrorMessage(e));
@@ -55,11 +57,12 @@ class PengajuanService {
   }
 
   /// Kirim pengajuan PKL baru.
+  /// Backend butuh: { perusahaan_id, gelombang_id }
   /// Return [PengajuanModel] yang sudah tersimpan di server (dengan ID & status).
   Future<PengajuanModel> createPengajuan(PengajuanModel pengajuan) async {
     try {
       final response = await _dio.post(
-        '/pengajuan',
+        '/pengajuan-pkl',
         data: pengajuan.toJson(),
       );
       return _parseSingle(response.data);
@@ -71,7 +74,7 @@ class PengajuanService {
   /// Ambil detail pengajuan berdasarkan ID.
   Future<PengajuanModel> getPengajuanById(int id) async {
     try {
-      final response = await _dio.get('/pengajuan/$id');
+      final response = await _dio.get('/pengajuan-pkl/$id');
       return _parseSingle(response.data);
     } on DioException catch (e) {
       throw Exception(ApiClient.parseErrorMessage(e));
@@ -82,7 +85,7 @@ class PengajuanService {
   /// Hanya bisa dilakukan jika belum disetujui/ditolak.
   Future<void> cancelPengajuan(int id) async {
     try {
-      await _dio.delete('/pengajuan/$id');
+      await _dio.delete('/pengajuan-pkl/$id');
     } on DioException catch (e) {
       throw Exception(ApiClient.parseErrorMessage(e));
     }
@@ -92,7 +95,7 @@ class PengajuanService {
   Future<PengajuanModel> updatePengajuan(int id, PengajuanModel pengajuan) async {
     try {
       final response = await _dio.put(
-        '/pengajuan/$id',
+        '/pengajuan-pkl/$id',
         data: pengajuan.toJson(),
       );
       return _parseSingle(response.data);

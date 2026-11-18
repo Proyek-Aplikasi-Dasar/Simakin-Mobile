@@ -2,31 +2,49 @@ import 'package:flutter/foundation.dart';
 
 /// AppConfig — Konfigurasi global aplikasi SimakIn.
 ///
-/// ─── CARA KONFIGURASI URL BACKEND ───────────────────────────────────────────
-/// 1. Android Emulator (default): http://10.0.2.2:8000/api
-/// 2. Web (Chrome/Edge):          http://127.0.0.1:8000/api
-/// 3. HP Fisik (USB Debugging):   Ganti [_physicalDeviceIp] dengan IP komputer kamu
-///    → Cari IP dengan: ipconfig (Windows) atau ifconfig (macOS/Linux)
-///    → Contoh: '192.168.1.100' → baseUrl: 'http://192.168.1.100:8000/api'
-/// 4. Untuk testing produksi:     Ganti dengan domain/IP server Laravel
+/// ─── CARA MENJALANKAN BACK-END LARAVEL ──────────────────────────────────────
+/// Jalankan script PowerShell berikut dari root project:
+///   .\scripts\setup_backend.ps1
 ///
-/// CATATAN: Pastikan Laravel server aktif (php artisan serve --host=0.0.0.0)
-///          agar bisa diakses dari HP fisik di jaringan yang sama.
+/// Script tersebut akan otomatis:
+///   1. Clone repo Laravel dari GitHub (jika belum ada)
+///   2. Copy .env.example → .env dan generate APP_KEY
+///   3. Install dependencies via Composer
+///   4. Jalankan: php artisan serve (listen di 127.0.0.1:8000)
+///
+/// ─── CARA KONFIGURASI URL BACKEND ───────────────────────────────────────────
+/// MODE DEVELOPMENT (default — cukup jalankan script di atas):
+///   • Web (Chrome/Edge)    → http://127.0.0.1:8000/api  ✓ otomatis
+///   • Android Emulator     → http://10.0.2.2:8000/api   ✓ otomatis
+///
+/// MODE HP FISIK (jika ingin test di perangkat nyata via USB/WiFi):
+///   → Jalankan backend dengan: php artisan serve --host=0.0.0.0
+///   → Ganti [_physicalDeviceIp] di bawah dengan IP komputer (cek: ipconfig)
+///   → Contoh: '192.168.1.100'
+///
+/// MODE PRODUKSI: Ganti baseUrl dengan domain/IP server Laravel.
 class AppConfig {
   AppConfig._();
 
-  // ─── PHYSICAL DEVICE IP (Ubah ini saat testing di HP fisik) ─────────────────
-  /// IP komputer yang menjalankan Laravel BE.
+  // ─── BACKEND PORT ────────────────────────────────────────────────────────────
+  /// Port tempat `php artisan serve` berjalan (default: 8000).
+  static const int backendPort = 8000;
+
+  // ─── PHYSICAL DEVICE IP (Ubah hanya saat testing di HP fisik) ───────────────
+  /// IP komputer yang menjalankan Laravel BE saat pakai HP fisik.
   /// Contoh: '192.168.1.100' atau '10.0.1.5'
-  static const String _physicalDeviceIp = '10.0.2.2'; // default emulator
+  /// TIDAK perlu diubah saat run di emulator atau web browser.
+  static const String _physicalDeviceIp = '10.0.2.2';
 
   // ─── BASE URL ───────────────────────────────────────────────────────────────
   static String get baseUrl {
     if (kIsWeb) {
-      return 'http://127.0.0.1:8000/api';
+      // Web (Chrome/Edge): Laravel serve di komputer yang sama → localhost
+      return 'http://127.0.0.1:$backendPort/api';
     }
-    // Untuk HP fisik: ganti _physicalDeviceIp dengan IP komputer BE
-    return 'http://$_physicalDeviceIp:8000/api';
+    // Android Emulator: 10.0.2.2 adalah alias untuk host machine (localhost)
+    // HP Fisik: ganti _physicalDeviceIp dengan IP komputer
+    return 'http://$_physicalDeviceIp:$backendPort/api';
   }
 
   // ─── TIMEOUTS ───────────────────────────────────────────────────────────────
