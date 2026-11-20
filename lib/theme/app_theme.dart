@@ -1,42 +1,218 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-/// AppColors — Design token warna untuk SimakIn
-/// Sesuai dengan Figma design SMKN 1 MGL
+/// AppColors — design token warna SimakIn.
+///
+/// Nilai diambil dari Figma "SMKN-1MGL" → MOBILE — SISWA (variables).
+/// Nama lama (primary, textPrimary, dst.) tetap ada supaya layar lama ikut
+/// berubah otomatis ke palet Figma (Tailwind slate/blue).
 class AppColors {
   AppColors._();
 
-  // ─── Primary (Blue) ────────────────────────────────────────────────────────
-  static const Color primary = Color(0xFF1A56DB);
-  static const Color primaryDark = Color(0xFF1E3A8A);
-  static const Color primaryLight = Color(0xFFEFF6FF);
+  // ─── Brand (bg/brand, blue/*) ───────────────────────────────────────────────
+  static const Color brand = Color(0xFF2563EB); // bg/brand, icon/brand, text/brand
+  static const Color brandHover = Color(0xFF1D4ED8); // blue/700
+  static const Color brandDeep = Color(0xFF1E3A8A); // blue/900
+  static const Color brandSubtle = Color(0xFFEFF6FF); // bg/brand-subtle, blue/50
+  static const Color brandMuted = Color(0xFFDBEAFE); // bg/brand-muted, blue/100
+  static const Color brandBorder = Color(0xFFBFDBFE); // blue/200, text/on-inverse-muted
 
-  // ─── Background & Surface ──────────────────────────────────────────────────
-  static const Color background = Color(0xFFF5F7FA);
-  static const Color surface = Color(0xFFFFFFFF);
-  static const Color surfaceVariant = Color(0xFFF9FAFB);
+  // ─── Background (bg/*) ──────────────────────────────────────────────────────
+  static const Color canvas = Color(0xFFF8FAFC); // bg/canvas
+  static const Color surface = Color(0xFFFFFFFF); // bg/surface
+  static const Color surfaceSubtle = Color(0xFFF1F5F9); // slate/100
+  static const Color surfaceMuted = Color(0xFFE2E8F0); // bg/surface-muted
+  static const Color overlay = Color(0xFF0F172A); // bg/overlay
 
-  // ─── Text ──────────────────────────────────────────────────────────────────
-  static const Color textPrimary = Color(0xFF111827);
-  static const Color textSecondary = Color(0xFF6B7280);
-  static const Color textTertiary = Color(0xFF9CA3AF);
+  // ─── Text (text/*) ──────────────────────────────────────────────────────────
+  static const Color textPrimary = Color(0xFF0F172A); // text/primary
+  static const Color textSecondary = Color(0xFF475569); // text/secondary
+  static const Color textTertiary = Color(0xFF64748B); // text/tertiary
+  static const Color textPlaceholder = Color(0xFF94A3B8); // text/placeholder
+  static const Color textOnBrand = Color(0xFFFFFFFF); // text/on-brand
 
-  // ─── Status ────────────────────────────────────────────────────────────────
-  static const Color success = Color(0xFF22C55E);
-  static const Color successLight = Color(0xFFF0FDF4);
-  static const Color warning = Color(0xFFF59E0B);
-  static const Color warningLight = Color(0xFFFFFBEB);
-  static const Color error = Color(0xFFEF4444);
-  static const Color errorLight = Color(0xFFFEF2F2);
-  static const Color info = Color(0xFF3B82F6);
-  static const Color infoLight = Color(0xFFEFF6FF);
+  // ─── Border (border/*) ──────────────────────────────────────────────────────
+  static const Color border = Color(0xFFE2E8F0); // border/default
+  static const Color borderSubtle = Color(0xFFF1F5F9); // border/subtle
+  static const Color borderStrong = Color(0xFFCBD5E1); // border/strong
+  static const Color divider = Color(0xFFF1F5F9); // border/subtle
 
-  // ─── Menu Icon Backgrounds ─────────────────────────────────────────────────
-  static const Color menuBlue = Color(0xFFEFF6FF);
-  static const Color menuYellow = Color(0xFFFFFBEB);
-  static const Color menuGreen = Color(0xFFF0FDF4);
-  static const Color menuGray = Color(0xFFF3F4F6);
+  // ─── Icon (icon/*) ──────────────────────────────────────────────────────────
+  static const Color iconDefault = Color(0xFF475569);
+  static const Color iconMuted = Color(0xFF94A3B8);
 
-  // ─── Borders ───────────────────────────────────────────────────────────────
-  static const Color border = Color(0xFFE5E7EB);
-  static const Color divider = Color(0xFFF3F4F6);
+  // ─── Status (status/*) ──────────────────────────────────────────────────────
+  static const Color success = Color(0xFF047857); // status/success/fg
+  static const Color successLight = Color(0xFFECFDF5); // status/success/bg
+  static const Color successBorder = Color(0xFFA7F3D0); // status/success/border
+  static const Color successSolid = Color(0xFF10B981); // emerald/500
+  static const Color warning = Color(0xFFA16207); // yellow/700
+  static const Color warningLight = Color(0xFFFEF9C3); // yellow/100
+  static const Color warningBorder = Color(0xFFFEF08A); // status/warning/border
+  static const Color error = Color(0xFFB91C1C); // status/danger/fg
+  static const Color errorLight = Color(0xFFFEF2F2); // red/50
+  static const Color errorBorder = Color(0xFFFECACA); // red/200
+  static const Color neutralFg = Color(0xFF475569); // status/neutral/fg
+  static const Color neutralBg = Color(0xFFF1F5F9); // status/neutral/bg
+  static const Color accent = Color(0xFFFACC15); // bg/accent
+  static const Color accentSubtle = Color(0xFFFEFCE8); // bg/accent-subtle
+  static const Color accentIcon = Color(0xFFEAB308); // icon/accent
+
+  // ─── Alias lama (dipakai layar existing) ────────────────────────────────────
+  static const Color primary = brand;
+  static const Color primaryDark = brandDeep;
+  static const Color primaryLight = brandSubtle;
+  static const Color background = canvas;
+  static const Color surfaceVariant = surfaceSubtle;
+  static const Color info = brand;
+  static const Color infoLight = brandSubtle;
+  static const Color menuBlue = brandSubtle;
+  static const Color menuYellow = accentSubtle;
+  static const Color menuGreen = successLight;
+  static const Color menuGray = surfaceSubtle;
+}
+
+/// Radius (radius/*)
+class AppRadius {
+  AppRadius._();
+  static const double md = 8;
+  static const double lg = 12;
+  static const double xl = 16;
+  static const double full = 999;
+}
+
+/// Spacing (space/*) — grid 4/8
+class AppSpace {
+  AppSpace._();
+  static const double s2 = 2, s4 = 4, s6 = 6, s8 = 8, s10 = 10, s12 = 12;
+  static const double s16 = 16, s20 = 20, s24 = 24, s32 = 32, s64 = 64;
+}
+
+/// Shadow/XS dari Figma: #0F172A0D, offset (0,1), blur 2
+class AppShadow {
+  AppShadow._();
+  static const List<BoxShadow> xs = [
+    BoxShadow(color: Color(0x0D0F172A), offset: Offset(0, 1), blurRadius: 2),
+  ];
+}
+
+/// Tipografi Poppins sesuai text style Figma.
+class AppText {
+  AppText._();
+
+  static TextStyle _p(double size, FontWeight w, double lh, [Color c = AppColors.textPrimary]) =>
+      GoogleFonts.poppins(fontSize: size, fontWeight: w, height: lh / size, color: c);
+
+  static TextStyle get titleLg => _p(18, FontWeight.w600, 26); // Title/LG/Semibold
+  static TextStyle get titleMdBold => _p(16, FontWeight.w700, 24); // Title/MD/Bold
+  static TextStyle get titleMd => _p(16, FontWeight.w600, 24); // Title/MD/Semibold
+  static TextStyle get bodyLg => _p(16, FontWeight.w400, 24); // Body/LG/Regular
+  static TextStyle get bodyMd => _p(14, FontWeight.w400, 20); // Body/MD/Regular
+  static TextStyle get bodyMdSemibold => _p(14, FontWeight.w600, 20); // Body/MD/Semibold
+  static TextStyle get bodyCompactMedium => _p(13, FontWeight.w500, 20); // Body/Compact/Medium
+  static TextStyle get bodyCompactSemibold => _p(13, FontWeight.w600, 20);
+  static TextStyle get bodySm => _p(12, FontWeight.w400, 18, AppColors.textSecondary); // Body/SM/Regular
+  static TextStyle get bodySmSemibold => _p(12, FontWeight.w600, 18);
+  static TextStyle get labelMd => _p(12, FontWeight.w400, 16, AppColors.textSecondary); // Label/MD/Regular
+  static TextStyle get labelMdMedium => _p(12, FontWeight.w500, 16);
+  static TextStyle get labelMdSemibold => _p(12, FontWeight.w600, 16);
+  static TextStyle get labelLgSemibold => _p(14, FontWeight.w600, 20);
+  static TextStyle get caption => _p(11, FontWeight.w400, 14, AppColors.textTertiary); // Caption/Regular
+  static TextStyle get captionMedium => _p(11, FontWeight.w500, 14);
+  static TextStyle get captionSemibold => _p(11, FontWeight.w600, 14);
+  static TextStyle get captionBold => _p(11, FontWeight.w700, 14);
+}
+
+/// ThemeData global aplikasi (dipakai di main.dart).
+class AppTheme {
+  AppTheme._();
+
+  static ThemeData get light {
+    final base = ThemeData(
+      useMaterial3: true,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: AppColors.brand,
+        primary: AppColors.brand,
+        surface: AppColors.surface,
+        error: AppColors.error,
+      ),
+      scaffoldBackgroundColor: AppColors.canvas,
+    );
+    return base.copyWith(
+      textTheme: GoogleFonts.poppinsTextTheme(base.textTheme).apply(
+        bodyColor: AppColors.textPrimary,
+        displayColor: AppColors.textPrimary,
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: AppColors.surface,
+        foregroundColor: AppColors.textPrimary,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: false,
+        titleTextStyle: AppText.titleLg,
+      ),
+      dividerTheme: const DividerThemeData(color: AppColors.borderSubtle, thickness: 1),
+      // Input: editable = putih + border/strong 1px, radius 12, tinggi 48
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: AppColors.surface,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        hintStyle: GoogleFonts.poppins(fontSize: 13, color: AppColors.textPlaceholder),
+        labelStyle: GoogleFonts.poppins(fontSize: 13, color: AppColors.textTertiary),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderSide: const BorderSide(color: AppColors.borderStrong),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderSide: const BorderSide(color: AppColors.borderStrong),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderSide: const BorderSide(color: AppColors.brand, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderSide: const BorderSide(color: AppColors.error, width: 1.5),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          borderSide: const BorderSide(color: AppColors.error, width: 1.5),
+        ),
+      ),
+      // Button Large: tinggi 48, radius 12, brand
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.brand,
+          foregroundColor: AppColors.textOnBrand,
+          minimumSize: const Size.fromHeight(48),
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+          textStyle: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.brand,
+          minimumSize: const Size.fromHeight(48),
+          side: const BorderSide(color: AppColors.border),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+          textStyle: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        contentTextStyle: GoogleFonts.poppins(fontSize: 13, color: Colors.white),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
+      ),
+    );
+  }
 }

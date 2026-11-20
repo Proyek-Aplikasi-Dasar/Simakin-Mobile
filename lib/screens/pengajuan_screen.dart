@@ -5,6 +5,8 @@ import '../models/pengajuan_model.dart';
 import '../models/perusahaan_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/pengajuan_provider.dart';
+import '../providers/profil_siswa_provider.dart';
+import '../services/master_service.dart';
 import 'detail_perusahaan_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -91,7 +93,7 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(err ?? 'Terjadi kesalahan. Coba lagi.'),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: const Color(0xFFB91C1C),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
@@ -252,7 +254,7 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF1E40AF), Color(0xFF2563EB)],
+          colors: [Color(0xFF1D4ED8), Color(0xFF2563EB)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -377,10 +379,10 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
                   width: 80,
                   height: 80,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFDCFCE7),
+                    color: const Color(0xFFECFDF5),
                     borderRadius: BorderRadius.circular(40),
                   ),
-                  child: const Icon(Icons.check_circle_rounded, size: 48, color: Color(0xFF16A34A)),
+                  child: const Icon(Icons.check_circle_rounded, size: 48, color: Color(0xFF047857)),
                 ),
                 const SizedBox(height: 20),
                 Text(
@@ -471,6 +473,28 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
   String _searchQuery = '';
   String? _selectedJurusan;
 
+  // Daftar perusahaan dari GET /api/perusahaan (difilter jurusan siswa)
+  final MasterService _master = MasterService();
+  List<PerusahaanModel> _perusahaanList = [];
+  bool _loadingPerusahaan = true;
+  String? _perusahaanError;
+
+  Future<void> _loadPerusahaan() async {
+    setState(() {
+      _loadingPerusahaan = true;
+      _perusahaanError = null;
+    });
+    try {
+      final jurusanId = context.read<ProfilSiswaProvider>().profil?.jurusan?.id;
+      final list = await _master.getPerusahaan(jurusanId: jurusanId);
+      if (mounted) setState(() => _perusahaanList = list);
+    } catch (e) {
+      if (mounted) setState(() => _perusahaanError = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _loadingPerusahaan = false);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -485,6 +509,7 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
     // Load pengajuan melalui provider
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<PengajuanProvider>().loadPengajuan();
+      _loadPerusahaan();
     });
   }
 
@@ -497,6 +522,7 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
 
   void _loadData() {
     context.read<PengajuanProvider>().refresh();
+    _loadPerusahaan();
   }
 
   @override
@@ -616,7 +642,7 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
   // ═══════════════════════════════════════════════════════════════════════════
 
   Widget _buildDaftarPerusahaanTab() {
-    final filteredList = PerusahaanModel.dummyList.where((item) {
+    final filteredList = _perusahaanList.where((item) {
       final matchesQuery = _searchQuery.isEmpty ||
           item.namaPerusahaan.toLowerCase().contains(_searchQuery.toLowerCase()) ||
           item.lokasiSingkat.toLowerCase().contains(_searchQuery.toLowerCase()) ||
@@ -701,7 +727,26 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
 
         // ─── List of Company Cards ───────────────────────────────────────────
         Expanded(
-          child: filteredList.isEmpty
+          child: _loadingPerusahaan
+              ? const Center(child: CircularProgressIndicator(color: Color(0xFF2563EB)))
+              : _perusahaanError != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _perusahaanError!,
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.poppins(color: const Color(0xFFB91C1C), fontSize: 13),
+                        ),
+                        TextButton(onPressed: _loadPerusahaan, child: const Text('Coba lagi')),
+                      ],
+                    ),
+                  ),
+                )
+              : filteredList.isEmpty
               ? Center(
                   child: Text(
                     'Perusahaan tidak ditemukan',
@@ -887,7 +932,7 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: ['Semua', 'RPL', 'TKJ', 'DKV'].map((jurusan) {
+                children: ['Semua', ..._perusahaanList.expand((p) => p.programStudi).toSet()].map((jurusan) {
                   final isSelected = jurusan == 'Semua'
                       ? _selectedJurusan == null
                       : _selectedJurusan == jurusan;
@@ -1088,23 +1133,23 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
     final isDitolak = p.status == 'ditolak' || p.status == 'rejected';
 
     if (isDisetujui) {
-      badgeBg = const Color(0xFFDCFCE7);
-      badgeTextColor = const Color(0xFF16A34A);
+      badgeBg = const Color(0xFFECFDF5);
+      badgeTextColor = const Color(0xFF047857);
       badgeText = 'Diterima';
       badgeIcon = Icons.check_circle_outline_rounded;
       descText =
           'Selamat! Permohonan PKL Anda di ${p.namaPerusahaan} telah disetujui. Silakan mulai PKL sesuai jadwal yang ditentukan.';
     } else if (isDitolak) {
-      badgeBg = const Color(0xFFFEE2E2);
-      badgeTextColor = const Color(0xFFDC2626);
+      badgeBg = const Color(0xFFFEF2F2);
+      badgeTextColor = const Color(0xFFB91C1C);
       badgeText = 'Tidak Diterima';
       badgeIcon = Icons.cancel_outlined;
       descText = p.alasanPenolakan != null && p.alasanPenolakan!.isNotEmpty
           ? p.alasanPenolakan!
           : 'Pengajuan tempat PKL di ${p.namaPerusahaan} belum dapat diterima.';
     } else {
-      badgeBg = const Color(0xFFFEF3C7);
-      badgeTextColor = const Color(0xFFD97706);
+      badgeBg = const Color(0xFFFEF9C3);
+      badgeTextColor = const Color(0xFFA16207);
       badgeText = 'Menunggu Verifikasi';
       badgeIcon = Icons.hourglass_empty_rounded;
       descText =
@@ -1210,9 +1255,9 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
   // ─── Card 2: Catatan Koordinator ───────────────────────────────────────────
   Widget _buildCatatanKoordinatorCard(PengajuanModel p) {
     final bool isDiterima = p.status == 'disetujui' || p.status == 'approved';
-    final Color bgColor = isDiterima ? const Color(0xFFF0FDF4) : const Color(0xFFFEF2F2);
-    final Color borderColor = isDiterima ? const Color(0xFFBBF7D0) : const Color(0xFFFECACA);
-    final Color iconColor = isDiterima ? const Color(0xFF16A34A) : const Color(0xFFDC2626);
+    final Color bgColor = isDiterima ? const Color(0xFFECFDF5) : const Color(0xFFFEF2F2);
+    final Color borderColor = isDiterima ? const Color(0xFFA7F3D0) : const Color(0xFFFECACA);
+    final Color iconColor = isDiterima ? const Color(0xFF047857) : const Color(0xFFB91C1C);
     final Color titleColor = isDiterima ? const Color(0xFF15803D) : const Color(0xFFB91C1C);
     final Color textColor = isDiterima ? const Color(0xFF166534) : const Color(0xFF991B1B);
 
@@ -1312,22 +1357,22 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
       _buildStepItem(
         icon: Icons.check_rounded,
         iconColor: Colors.white,
-        iconBg: const Color(0xFF16A34A),
+        iconBg: const Color(0xFF047857),
         title: 'Pengajuan Tempat PKL',
         subtitle: 'Pengajuan tempat PKL di ${p.namaPerusahaan} berhasil dikirim.',
         dateText: dateStr,
         badgeText: 'Selesai',
-        badgeColor: const Color(0xFF16A34A),
+        badgeColor: const Color(0xFF047857),
         isLast: false,
       ),
       _buildStepItem(
         icon: Icons.hourglass_top_rounded,
-        iconColor: const Color(0xFFD97706),
-        iconBg: const Color(0xFFFEF3C7),
+        iconColor: const Color(0xFFA16207),
+        iconBg: const Color(0xFFFEF9C3),
         title: 'Verifikasi & Peninjauan',
         subtitle: 'Sedang ditinjau oleh Koordinator PKL SMKN 1 Magelang & ${p.namaPerusahaan}.',
         badgeText: 'Sedang Berjalan',
-        badgeColor: const Color(0xFFD97706),
+        badgeColor: const Color(0xFFA16207),
         isLast: false,
       ),
       _buildStepItem(
@@ -1349,32 +1394,32 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
       _buildStepItem(
         icon: Icons.check_rounded,
         iconColor: Colors.white,
-        iconBg: const Color(0xFF16A34A),
+        iconBg: const Color(0xFF047857),
         title: 'Pengajuan Tempat PKL',
         subtitle: 'Pengajuan tempat PKL di ${p.namaPerusahaan} berhasil dikirim.',
         dateText: dateStr,
         badgeText: 'Selesai',
-        badgeColor: const Color(0xFF16A34A),
+        badgeColor: const Color(0xFF047857),
         isLast: false,
       ),
       _buildStepItem(
         icon: Icons.check_rounded,
         iconColor: Colors.white,
-        iconBg: const Color(0xFF16A34A),
+        iconBg: const Color(0xFF047857),
         title: 'Verifikasi',
         subtitle: 'Disetujui oleh Koordinator PKL SMKN 1 Magelang & ${p.namaPerusahaan}.',
         badgeText: 'Selesai',
-        badgeColor: const Color(0xFF16A34A),
+        badgeColor: const Color(0xFF047857),
         isLast: false,
       ),
       _buildStepItem(
         icon: Icons.check_rounded,
         iconColor: Colors.white,
-        iconBg: const Color(0xFF16A34A),
+        iconBg: const Color(0xFF047857),
         title: 'Hasil Keputusan',
         subtitle: 'Selamat! Permohonan PKL Anda resmi disetujui. Penempatan telah ditetapkan.',
         badgeText: 'Diterima',
-        badgeColor: const Color(0xFF16A34A),
+        badgeColor: const Color(0xFF047857),
         isLast: true,
       ),
     ];
@@ -1386,34 +1431,34 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
       _buildStepItem(
         icon: Icons.check_rounded,
         iconColor: Colors.white,
-        iconBg: const Color(0xFF16A34A),
+        iconBg: const Color(0xFF047857),
         title: 'Pengajuan Tempat PKL',
         subtitle: 'Pengajuan tempat PKL di ${p.namaPerusahaan} berhasil dikirim.',
         dateText: dateStr,
         badgeText: 'Selesai',
-        badgeColor: const Color(0xFF16A34A),
+        badgeColor: const Color(0xFF047857),
         isLast: false,
       ),
       _buildStepItem(
         icon: Icons.check_rounded,
         iconColor: Colors.white,
-        iconBg: const Color(0xFF16A34A),
+        iconBg: const Color(0xFF047857),
         title: 'Verifikasi',
         subtitle: 'Telah ditinjau oleh Koordinator PKL SMKN 1 Magelang & ${p.namaPerusahaan}.',
         badgeText: 'Selesai',
-        badgeColor: const Color(0xFF16A34A),
+        badgeColor: const Color(0xFF047857),
         isLast: false,
       ),
       _buildStepItem(
         icon: Icons.close_rounded,
         iconColor: Colors.white,
-        iconBg: const Color(0xFFDC2626),
+        iconBg: const Color(0xFFB91C1C),
         title: 'Hasil Keputusan',
         subtitle: p.alasanPenolakan != null && p.alasanPenolakan!.isNotEmpty
             ? p.alasanPenolakan!
             : 'Mohon maaf, kuota peserta PKL di ${p.namaPerusahaan} telah terisi penuh.',
         badgeText: 'Tidak Diterima',
-        badgeColor: const Color(0xFFDC2626),
+        badgeColor: const Color(0xFFB91C1C),
         isLast: true,
       ),
     ];

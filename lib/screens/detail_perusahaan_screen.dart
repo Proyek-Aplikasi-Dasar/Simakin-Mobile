@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/perusahaan_model.dart';
 import '../models/pengajuan_model.dart';
-import '../services/pengajuan_service.dart';
+import 'package:provider/provider.dart';
+import '../providers/pengajuan_provider.dart';
+import '../providers/profil_siswa_provider.dart';
+import '../services/master_service.dart';
 import 'pengajuan_screen.dart';
 
 /// DetailPerusahaanScreen — Tampilan detail profil DU/DI tempat PKL
@@ -20,11 +23,10 @@ class DetailPerusahaanScreen extends StatefulWidget {
 }
 
 class _DetailPerusahaanScreenState extends State<DetailPerusahaanScreen> {
-  final _service = PengajuanService();
+  final _master = MasterService();
   bool _isSubmitting = false;
 
   void _showKonfirmasiPengajuan(BuildContext context) {
-    final catatanCtrl = TextEditingController();
 
     showModalBottomSheet(
       context: context,
@@ -130,46 +132,7 @@ class _DetailPerusahaanScreenState extends State<DetailPerusahaanScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Input Catatan (Opsional)
-                  Text(
-                    'Catatan / Pilihan Divisi (Opsional)',
-                    style: GoogleFonts.poppins(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF1E293B),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: catatanCtrl,
-                    maxLines: 2,
-                    style: GoogleFonts.poppins(fontSize: 13),
-                    decoration: InputDecoration(
-                      hintText: 'Contoh: Ingin ditempatkan di divisi Web Development...',
-                      hintStyle: GoogleFonts.poppins(
-                        color: const Color(0xFF94A3B8),
-                        fontSize: 12,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(
-                          color: Color(0xFF2563EB),
-                          width: 1.5,
-                        ),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                    ),
-                  ),
+                  const SizedBox(height: 4),
                   const SizedBox(height: 20),
 
                   // Tombol Kirim
@@ -182,22 +145,29 @@ class _DetailPerusahaanScreenState extends State<DetailPerusahaanScreen> {
                           : () async {
                               setModalState(() => _isSubmitting = true);
                               try {
-                                final pengajuan = PengajuanModel(
-                                  namaPerusahaan: widget.perusahaan.namaPerusahaan,
-                                  alamat: widget.perusahaan.alamatLengkap,
-                                  bidangUsaha: widget.perusahaan.bidangUsaha,
-                                  namaKontak: widget.perusahaan.pembimbingIndustri,
-                                  noTelepon: widget.perusahaan.nomorTelepon,
-                                  catatan: catatanCtrl.text.trim().isEmpty
-                                      ? null
-                                      : catatanCtrl.text.trim(),
-                                  status: 'pending',
-                                );
-
                                 final scaffoldMessenger = ScaffoldMessenger.of(context);
                                 final navigator = Navigator.of(context);
+                                final pengajuanProvider = context.read<PengajuanProvider>();
+                                final profil = context.read<ProfilSiswaProvider>().profil;
 
-                                await _service.createPengajuan(pengajuan);
+                                // API butuh gelombang yang periode pendaftarannya aktif.
+                                final gelombang = await _master.getGelombangAktif(
+                                  preferredId: profil?.gelombangId,
+                                );
+                                if (gelombang == null) {
+                                  throw Exception('Tidak ada gelombang PKL yang sedang membuka pendaftaran.');
+                                }
+
+                                final ok = await pengajuanProvider.submitPengajuan(
+                                  PengajuanModel(
+                                    perusahaanId: widget.perusahaan.id,
+                                    gelombangId: gelombang.id,
+                                    namaPerusahaan: widget.perusahaan.namaPerusahaan,
+                                  ),
+                                );
+                                if (!ok) {
+                                  throw Exception(pengajuanProvider.errorMessage ?? 'Gagal mengirim pengajuan.');
+                                }
 
                                 if (modalContext.mounted) {
                                   Navigator.of(modalContext).pop();
@@ -219,7 +189,7 @@ class _DetailPerusahaanScreenState extends State<DetailPerusahaanScreen> {
                                           ),
                                         ],
                                       ),
-                                      backgroundColor: const Color(0xFF16A34A),
+                                      backgroundColor: const Color(0xFF047857),
                                       behavior: SnackBarBehavior.floating,
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(10),
@@ -241,8 +211,8 @@ class _DetailPerusahaanScreenState extends State<DetailPerusahaanScreen> {
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text('Gagal mengirim: $e'),
-                                      backgroundColor: const Color(0xFFDC2626),
+                                      content: Text(e.toString().replaceFirst('Exception: ', '')),
+                                      backgroundColor: const Color(0xFFB91C1C),
                                     ),
                                   );
                                 }

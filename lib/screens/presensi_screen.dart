@@ -1,8 +1,12 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../providers/presensi_provider.dart';
 import '../models/presensi_model.dart';
+import '../services/presensi_service.dart';
 import '../theme/app_theme.dart';
 
 /// PresensiScreen — Screen utama Presensi Harian PKL.
@@ -11,15 +15,13 @@ import '../theme/app_theme.dart';
 /// - Header info presensi hari ini (tanggal + shift kerja)
 /// - Pilihan status kehadiran: Hadir / Izin / Sakit / Libur
 /// - Form dinamis sesuai status yang dipilih:
-///   • Hadir  → area foto selfie (simulasi dummy)
-///   • Izin   → upload surat izin PKL
+///   • Hadir  → foto selfie (kamera) + lokasi GPS
+///   • Izin   → upload surat izin PKL + alasan
 ///   • Sakit  → upload surat dokter + keluhan
-///   • Libur  → keterangan opsional
-/// - Tombol submit presensi
+///   • Libur  → keterangan (wajib di API)
+/// - Tombol submit presensi → POST /api/absensi lewat [PresensiProvider].
 ///
-/// Data dummy dikelola di [PresensiProvider].
-/// Swap ke API: ganti bagian provider.submitPresensi() agar
-/// memanggil service nyata tanpa mengubah UI ini.
+/// Presensi hanya sekali sehari (jam masuk dicatat server).
 class PresensiScreen extends StatefulWidget {
   const PresensiScreen({super.key});
 
@@ -30,18 +32,33 @@ class PresensiScreen extends StatefulWidget {
 class _PresensiScreenState extends State<PresensiScreen> {
   // ─── Form State ─────────────────────────────────────────────────────────────
   String _selectedStatus = 'hadir'; // default
-  bool _hasFoto = false; // simulasi foto selfie sudah diambil
-  bool _hasSuratFile = false; // simulasi file sudah diupload
-  String? _suratFileName;
+  UploadFile? _foto; // foto selfie (bytes) untuk status hadir
+  UploadFile? _berkas; // surat izin / sakit
   final TextEditingController _keteranganController = TextEditingController();
 
-  // Dummy koordinat GPS (nanti diganti geolocator)
-  final double _dummyLat = -7.4778;
-  final double _dummyLng = 110.2177;
-  final String _dummyAlamat = 'Jl. Dr. Sutomo No.1, Magelang';
+  bool get _hasFoto => _foto != null;
+  bool get _hasSuratFile => _berkas != null;
+  String? get _suratFileName => _berkas?.filename;
+
+  // Lokasi GPS (geolocator)
+  double? _lat;
+  double? _lng;
+  bool _gpsLoading = false;
+  String? _gpsError;
 
   // Validasi
   bool _showValidationError = false;
+
+  static const int _maxUploadBytes = 5 * 1024 * 1024; // batas API: 5MB
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<PresensiProvider>().loadPresensi();
+      _ambilLokasi();
+    });
+  }
 
   @override
   void dispose() {
@@ -64,66 +81,141 @@ class _PresensiScreenState extends State<PresensiScreen> {
   }
 
   bool get _isFormValid {
-    if (_selectedStatus == 'hadir') return _hasFoto;
-    if (_selectedStatus == 'izin') return _hasSuratFile;
-    if (_selectedStatus == 'sakit') {
-      return _hasSuratFile && _keteranganController.text.trim().isNotEmpty;
+    final adaKeterangan = _keteranganController.text.trim().isNotEmpty;
+    if (_selectedStatus == 'hadir') return _hasFoto && _lat != null;
+    if (_selectedStatus == 'izin' || _selectedStatus == 'sakit') {
+      return _hasSuratFile && adaKeterangan;
     }
-    // libur tidak ada validasi wajib
-    return true;
+    // libur: API mewajibkan keterangan
+    return adaKeterangan;
   }
 
   // ─── Actions ────────────────────────────────────────────────────────────────
 
-  void _simulateAmbilFoto() {
-    setState(() => _hasFoto = true);
+  void _snack(String msg, {bool error = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          'Foto selfie berhasil diambil ✓',
-          style: GoogleFonts.poppins(fontSize: 13),
-        ),
-        backgroundColor: AppColors.success,
+        content: Text(msg, style: GoogleFonts.poppins(fontSize: 13)),
+        backgroundColor: error ? AppColors.error : AppColors.success,
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.all(16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        duration: const Duration(seconds: 2),
+        duration: Duration(seconds: error ? 4 : 2),
       ),
     );
   }
 
-  void _simulateUploadFile(String tipe) {
-    // Simulasi pilih file — nanti diganti file_picker atau image_picker
+  /// Ambil lokasi GPS sekarang (minta izin jika perlu).
+  Future<void> _ambilLokasi() async {
     setState(() {
-      _hasSuratFile = true;
-      _suratFileName = tipe == 'izin'
-          ? 'surat_izin_pkl_${DateTime.now().day}${DateTime.now().month}.pdf'
-          : 'surat_sakit_dokter_${DateTime.now().day}${DateTime.now().month}.pdf';
+      _gpsLoading = true;
+      _gpsError = null;
     });
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception('GPS / layanan lokasi belum aktif.');
+      }
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
+        throw Exception('Izin lokasi ditolak. Aktifkan izin lokasi untuk presensi.');
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 20),
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _lat = pos.latitude;
+        _lng = pos.longitude;
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() => _gpsError = e.toString().replaceFirst('Exception: ', ''));
+      }
+    } finally {
+      if (mounted) setState(() => _gpsLoading = false);
+    }
+  }
+
+  /// Ambil foto selfie dari kamera (di web: ambil/pilih gambar).
+  Future<void> _ambilFoto() async {
+    try {
+      final x = await ImagePicker().pickImage(
+        source: ImageSource.camera,
+        preferredCameraDevice: CameraDevice.front,
+        maxWidth: 1080,
+        imageQuality: 70,
+      );
+      if (x == null) return;
+      final bytes = await x.readAsBytes();
+      if (bytes.length > _maxUploadBytes) {
+        _snack('Ukuran foto maksimal 5MB.', error: true);
+        return;
+      }
+      final name = x.name.toLowerCase().endsWith('.png')
+          ? x.name
+          : 'selfie_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      setState(() => _foto = UploadFile(bytes, name));
+      _snack('Foto selfie berhasil diambil ✓');
+    } catch (e) {
+      _snack('Gagal membuka kamera: $e', error: true);
+    }
+  }
+
+  /// Pilih surat izin / sakit (pdf, jpg, png maks. 5MB).
+  Future<void> _pilihBerkas() async {
+    try {
+      final result = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
+        withData: true,
+      );
+      final file = result?.files.firstOrNull;
+      if (file == null || file.bytes == null) return;
+      if (file.size > _maxUploadBytes) {
+        _snack('Ukuran berkas maksimal 5MB.', error: true);
+        return;
+      }
+      setState(() => _berkas = UploadFile(file.bytes!, file.name));
+    } catch (e) {
+      _snack('Gagal memilih berkas: $e', error: true);
+    }
   }
 
   Future<void> _submit() async {
     if (!_isFormValid) {
       setState(() => _showValidationError = true);
+      if (_selectedStatus == 'hadir' && _lat == null) {
+        _snack(_gpsError ?? 'Lokasi GPS belum didapat.', error: true);
+      }
       return;
     }
     setState(() => _showValidationError = false);
 
     final provider = context.read<PresensiProvider>();
+    final keterangan = _keteranganController.text.trim();
     final success = await provider.submitPresensi(
       statusKehadiran: _selectedStatus,
-      fotoPath: _hasFoto ? 'dummy_selfie_path.jpg' : null,
-      suratPath: _hasSuratFile ? _suratFileName : null,
-      keterangan: _keteranganController.text.trim().isEmpty
-          ? null
-          : _keteranganController.text.trim(),
-      latitude: _dummyLat,
-      longitude: _dummyLng,
-      alamatLokasi: _dummyAlamat,
+      foto: _selectedStatus == 'hadir' ? _foto : null,
+      berkas: (_selectedStatus == 'izin' || _selectedStatus == 'sakit')
+          ? _berkas
+          : null,
+      keterangan: keterangan.isEmpty ? null : keterangan,
+      latitude: _lat,
+      longitude: _lng,
     );
 
-    if (success && mounted) {
+    if (!mounted) return;
+    if (success) {
       _showSuccessDialog();
+    } else {
+      _snack(provider.errorMessage ?? 'Gagal mengirim presensi.', error: true);
     }
   }
 
@@ -218,7 +310,10 @@ class _PresensiScreenState extends State<PresensiScreen> {
           appBar: _buildAppBar(),
           body: provider.isLoading
               ? const Center(child: CircularProgressIndicator())
-              : _buildForm(provider),
+              : RefreshIndicator(
+                  onRefresh: provider.loadPresensi,
+                  child: _buildForm(provider),
+                ),
         );
       },
     );
@@ -252,13 +347,29 @@ class _PresensiScreenState extends State<PresensiScreen> {
 
   Widget _buildForm(PresensiProvider provider) {
     return SingleChildScrollView(
-      physics: const BouncingScrollPhysics(),
+      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (provider.errorMessage != null && !provider.isSubmitting) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.errorLight,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+              ),
+              child: Text(
+                provider.errorMessage!,
+                style: GoogleFonts.poppins(fontSize: 12, color: AppColors.error),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           // 1. Info Card Presensi Hari Ini
-          _buildInfoCard(),
+          _buildInfoCard(provider),
           const SizedBox(height: 16),
 
           // 2. Status Kehadiran
@@ -292,7 +403,7 @@ class _PresensiScreenState extends State<PresensiScreen> {
 
   // ── Info Card Presensi Hari Ini ───────────────────────────────────────────
 
-  Widget _buildInfoCard() {
+  Widget _buildInfoCard(PresensiProvider provider) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -363,7 +474,7 @@ class _PresensiScreenState extends State<PresensiScreen> {
                 child: _buildInfoChip(
                   icon: Icons.access_time_rounded,
                   label: 'Shift Kerja 🔒',
-                  value: '07:30 – 16:00 WIB',
+                  value: provider.shiftLabel,
                 ),
               ),
             ],
@@ -522,9 +633,8 @@ class _PresensiScreenState extends State<PresensiScreen> {
             _selectedStatus = value;
             _showValidationError = false;
             // Reset form saat ganti status
-            _hasFoto = false;
-            _hasSuratFile = false;
-            _suratFileName = null;
+            _foto = null;
+            _berkas = null;
             _keteranganController.clear();
           });
         },
@@ -596,7 +706,7 @@ class _PresensiScreenState extends State<PresensiScreen> {
           const SizedBox(height: 14),
           // Area foto
           GestureDetector(
-            onTap: _simulateAmbilFoto,
+            onTap: _ambilFoto,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 300),
               height: 180,
@@ -604,13 +714,34 @@ class _PresensiScreenState extends State<PresensiScreen> {
               decoration: BoxDecoration(
                 color: _hasFoto
                     ? AppColors.successLight
-                    : const Color(0xFF1a1a2e),
+                    : const Color(0xFF0F172A),
                 borderRadius: BorderRadius.circular(14),
                 border: _showValidationError && !_hasFoto
                     ? Border.all(color: AppColors.error, width: 2)
                     : Border.all(color: Colors.transparent),
               ),
+              clipBehavior: Clip.antiAlias,
               child: _hasFoto
+                  ? Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.memory(_foto!.bytes, fit: BoxFit.cover),
+                        Align(
+                          alignment: Alignment.bottomCenter,
+                          child: Container(
+                            width: double.infinity,
+                            color: Colors.black54,
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Text(
+                              'Ketuk untuk mengambil ulang',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.poppins(color: Colors.white, fontSize: 11),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : _hasFoto
                   ? Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -698,7 +829,7 @@ class _PresensiScreenState extends State<PresensiScreen> {
           const SizedBox(height: 14),
           _buildFileUploadArea(
             isError: _showValidationError && !_hasSuratFile,
-            onTap: () => _simulateUploadFile('izin'),
+            onTap: _pilihBerkas,
           ),
           const SizedBox(height: 14),
           _buildKeteranganField(
@@ -730,7 +861,7 @@ class _PresensiScreenState extends State<PresensiScreen> {
           const SizedBox(height: 14),
           _buildFileUploadArea(
             isError: _showValidationError && !_hasSuratFile,
-            onTap: () => _simulateUploadFile('sakit'),
+            onTap: _pilihBerkas,
           ),
           const SizedBox(height: 14),
           _buildKeteranganField(
@@ -820,12 +951,13 @@ class _PresensiScreenState extends State<PresensiScreen> {
           ),
           const SizedBox(height: 14),
           _buildKeteranganField(
-            label: 'Keterangan Libur (opsional)',
-            isWajib: false,
+            label: 'Keterangan Libur',
+            isWajib: true,
             hint:
                 'Contoh: libur karena jadwal pelatihan di pembimbing / industri...',
             maxLength: 255,
-            isError: false,
+            isError: _showValidationError &&
+                _keteranganController.text.trim().isEmpty,
           ),
         ],
       ),
@@ -885,7 +1017,7 @@ class _PresensiScreenState extends State<PresensiScreen> {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF16a34a), Color(0xFF22c55e)],
+                  colors: [Color(0xFF047857), Color(0xFF10B981)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -1315,24 +1447,40 @@ class _PresensiScreenState extends State<PresensiScreen> {
   }
 
   Widget _buildGpsInfo() {
+    final ok = _lat != null && _lng != null;
+    final String title;
+    final String sub;
+    if (_gpsLoading) {
+      title = 'Mencari lokasi GPS...';
+      sub = 'Pastikan GPS aktif & izin lokasi diberikan';
+    } else if (ok) {
+      title = 'Lokasi terdeteksi';
+      sub = '${_lat!.toStringAsFixed(6)}, ${_lng!.toStringAsFixed(6)}';
+    } else {
+      title = 'Lokasi belum didapat';
+      sub = _gpsError ?? 'Ketuk Ulangi untuk mencoba lagi';
+    }
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceVariant,
+        color: ok ? AppColors.surfaceVariant : AppColors.errorLight,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(
+          color: (_showValidationError && !ok) ? AppColors.error : AppColors.border,
+        ),
       ),
       child: Row(
         children: [
-          const Icon(Icons.location_on_rounded,
-              size: 18, color: AppColors.primary),
+          Icon(ok ? Icons.location_on_rounded : Icons.location_off_rounded,
+              size: 18, color: ok ? AppColors.primary : AppColors.error),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _dummyAlamat,
+                  title,
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -1340,7 +1488,7 @@ class _PresensiScreenState extends State<PresensiScreen> {
                   ),
                 ),
                 Text(
-                  '${_dummyLat.toStringAsFixed(4)}, ${_dummyLng.toStringAsFixed(4)}',
+                  sub,
                   style: GoogleFonts.poppins(
                     fontSize: 10,
                     color: AppColors.textSecondary,
@@ -1349,21 +1497,27 @@ class _PresensiScreenState extends State<PresensiScreen> {
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.successLight,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              '✓ GPS',
-              style: GoogleFonts.poppins(
-                fontSize: 10,
-                color: AppColors.success,
-                fontWeight: FontWeight.w600,
+          if (_gpsLoading)
+            const SizedBox(
+                width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+          else if (ok)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.successLight,
+                borderRadius: BorderRadius.circular(8),
               ),
-            ),
-          ),
+              child: Text(
+                '✓ GPS',
+                style: GoogleFonts.poppins(
+                  fontSize: 10,
+                  color: AppColors.success,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            )
+          else
+            TextButton(onPressed: _ambilLokasi, child: const Text('Ulangi')),
         ],
       ),
     );

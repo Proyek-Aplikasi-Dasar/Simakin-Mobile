@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'providers/auth_provider.dart';
 import 'providers/pengajuan_provider.dart';
 import 'providers/presensi_provider.dart';
+import 'providers/profil_siswa_provider.dart';
 import 'router/app_router.dart';
+import 'theme/app_theme.dart';
 
 void main() async {
   // Wajib dipanggil sebelum menggunakan plugin (FlutterSecureStorage, dll)
@@ -14,6 +15,10 @@ void main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(
+          create: (ctx) => ProfilSiswaProvider(ctx.read<AuthProvider>()),
+          lazy: false,
+        ),
         ChangeNotifierProvider(create: (_) => PengajuanProvider()),
         ChangeNotifierProvider(create: (_) => PresensiProvider()),
       ],
@@ -28,21 +33,14 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final appRouter = AppRouter(authProvider).router;
+    final profilProvider = Provider.of<ProfilSiswaProvider>(context, listen: false);
+    final appRouter = AppRouter(authProvider, profilProvider).router;
 
     return MaterialApp.router(
       title: 'SimakIn — SMKN 1 Magelang',
       debugShowCheckedModeBanner: false,
       routerConfig: appRouter,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF1A56DB),
-          brightness: Brightness.light,
-        ),
-        useMaterial3: true,
-        // Terapkan Poppins sebagai font global
-        textTheme: GoogleFonts.poppinsTextTheme(),
-      ),
+      theme: AppTheme.light,
     );
   }
 }

@@ -56,7 +56,7 @@ class ChatScreen extends StatelessWidget {
                   lastMsg: 'Jurnal kamu sudah disetujui, lanjutkan! 👍',
                   time: 'Kemarin',
                   unread: 0,
-                  avatarColor: const Color(0xFF22C55E),
+                  avatarColor: const Color(0xFF10B981),
                   avatarIcon: Icons.person_rounded,
                 ),
                 _buildChatItem(
@@ -65,7 +65,7 @@ class ChatScreen extends StatelessWidget {
                   lastMsg: 'Pengumuman: Batas pengunggahan berkas...',
                   time: '2 hari',
                   unread: 1,
-                  avatarColor: const Color(0xFFF59E0B),
+                  avatarColor: const Color(0xFFEAB308),
                   avatarIcon: Icons.admin_panel_settings_rounded,
                 ),
               ],

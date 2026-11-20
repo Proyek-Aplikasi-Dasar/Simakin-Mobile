@@ -24,6 +24,10 @@ class _RiwayatScreenState extends State<RiwayatScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    // Riwayat presensi diambil dari GET /api/absensi
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<PresensiProvider>().loadPresensi();
+    });
   }
 
   @override

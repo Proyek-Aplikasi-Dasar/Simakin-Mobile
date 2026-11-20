@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/auth_provider.dart';
+import '../providers/profil_siswa_provider.dart';
+import '../screens/lengkapi_profil_screen.dart';
 import '../screens/main_screen.dart';
 import '../screens/login_screen.dart';
 import '../screens/splash_screen.dart';
@@ -12,12 +14,13 @@ import '../screens/pengajuan_screen.dart';
 /// navigasi terjadi otomatis tanpa manual push.
 class AppRouter {
   final AuthProvider authProvider;
+  final ProfilSiswaProvider profilProvider;
 
-  AppRouter(this.authProvider);
+  AppRouter(this.authProvider, this.profilProvider);
 
   late final GoRouter router = GoRouter(
     initialLocation: '/splash',
-    refreshListenable: authProvider,
+    refreshListenable: Listenable.merge([authProvider, profilProvider]),
 
     // ─── ROUTE GUARD ──────────────────────────────────────────────────────────
     redirect: (BuildContext context, GoRouterState state) {
@@ -30,7 +33,14 @@ class AppRouter {
       final bool isOnLogin = currentPath == '/login';
 
       if (!isLoggedIn && !isOnLogin) return '/login';
-      if (isLoggedIn && (isOnLogin || isOnSplash)) return '/home';
+      if (!isLoggedIn) return null;
+
+      // Siswa: tunggu status profil, lalu wajib lengkapi & konfirmasi profil
+      // (API menolak pengajuan/presensi jika profil belum dikonfirmasi).
+      final bool isOnProfil = currentPath == '/lengkapi-profil';
+      if (profilProvider.sedangMemuat) return isOnSplash ? null : '/splash';
+      if (profilProvider.perluKonfirmasi) return isOnProfil ? null : '/lengkapi-profil';
+      if (isOnLogin || isOnSplash || isOnProfil) return '/home';
 
       return null;
     },
@@ -53,23 +63,16 @@ class AppRouter {
         builder: (context, state) => const MainScreen(),
       ),
       GoRoute(
+        path: '/lengkapi-profil',
+        name: 'lengkapi-profil',
+        builder: (context, state) => const LengkapiProfilScreen(),
+      ),
+      // API hanya menerima pengajuan ke perusahaan yang terdaftar
+      // (perusahaan_id + gelombang_id), jadi form bebas diarahkan ke daftar perusahaan.
+      GoRoute(
         path: '/pengajuan',
         name: 'pengajuan',
-        builder: (context, state) {
-          // Support deep link / pre-fill dari halaman daftar perusahaan
-          final perusahaan = state.uri.queryParameters['perusahaan'];
-          final alamat = state.uri.queryParameters['alamat'];
-          final bidang = state.uri.queryParameters['bidang'];
-          final kontak = state.uri.queryParameters['kontak'];
-          final telepon = state.uri.queryParameters['telepon'];
-          return PengajuanScreen(
-            initialPerusahaan: perusahaan,
-            initialAlamat: alamat,
-            initialBidangUsaha: bidang,
-            initialKontak: kontak,
-            initialTelepon: telepon,
-          );
-        },
+        redirect: (context, state) => '/pengajuan/status?tab=0',
       ),
       GoRoute(
         path: '/pengajuan/status',

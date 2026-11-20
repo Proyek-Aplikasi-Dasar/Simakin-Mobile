@@ -116,11 +116,11 @@ class _LoginScreenState extends State<LoginScreen>
                 end: Alignment.bottomRight,
                 colors: [
                   Color.lerp(
-                      const Color(0xFF0D47A1), const Color(0xFF1565C0), t)!,
+                      const Color(0xFF0D47A1), const Color(0xFF2563EB), t)!,
                   Color.lerp(
-                      const Color(0xFF1A56DB), const Color(0xFF0288D1), t)!,
+                      const Color(0xFF2563EB), const Color(0xFF0288D1), t)!,
                   Color.lerp(
-                      const Color(0xFF1565C0), const Color(0xFF1A237E), t)!,
+                      const Color(0xFF2563EB), const Color(0xFF1A237E), t)!,
                 ],
                 stops: const [0.0, 0.55, 1.0],
               ),
@@ -233,7 +233,7 @@ class _LoginScreenState extends State<LoginScreen>
           child: const Icon(
             Icons.school_rounded,
             size: 46,
-            color: Color(0xFF1565C0),
+            color: Color(0xFF2563EB),
           ),
         ),
         const SizedBox(height: 16),
@@ -287,7 +287,7 @@ class _LoginScreenState extends State<LoginScreen>
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF1A1A2E),
+                  color: Color(0xFF0F172A),
                 ),
               ),
               const SizedBox(height: 4),
@@ -379,7 +379,7 @@ class _LoginScreenState extends State<LoginScreen>
                           ? null
                           : (v) =>
                               setState(() => _rememberMe = v ?? false),
-                      activeColor: const Color(0xFF1565C0),
+                      activeColor: const Color(0xFF2563EB),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(4)),
                     ),
@@ -408,7 +408,7 @@ class _LoginScreenState extends State<LoginScreen>
                       'Lupa password?',
                       style: TextStyle(
                         fontSize: 12.5,
-                        color: Color(0xFF1565C0),
+                        color: Color(0xFF2563EB),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -424,10 +424,10 @@ class _LoginScreenState extends State<LoginScreen>
                   key: const Key('login_button'),
                   onPressed: isLoading ? null : _handleLogin,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1565C0),
+                    backgroundColor: const Color(0xFF2563EB),
                     foregroundColor: Colors.white,
                     disabledBackgroundColor:
-                        const Color(0xFF1565C0).withValues(alpha: 0.6),
+                        const Color(0xFF2563EB).withValues(alpha: 0.6),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14)),
                     elevation: 0,
@@ -480,7 +480,7 @@ class _LoginScreenState extends State<LoginScreen>
       hintText: hint,
       prefixIcon: Icon(icon, size: 20),
       filled: true,
-      fillColor: const Color(0xFFF8F9FA),
+      fillColor: const Color(0xFFF8FAFC),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -488,15 +488,15 @@ class _LoginScreenState extends State<LoginScreen>
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF1565C0), width: 2),
+        borderSide: const BorderSide(color: Color(0xFF2563EB), width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFD32F2F)),
+        borderSide: const BorderSide(color: Color(0xFFB91C1C)),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFD32F2F), width: 2),
+        borderSide: const BorderSide(color: Color(0xFFB91C1C), width: 2),
       ),
       contentPadding:
           const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
@@ -507,21 +507,21 @@ class _LoginScreenState extends State<LoginScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF3F3),
+        color: const Color(0xFFFEF2F2),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFFCDD2)),
+        border: Border.all(color: const Color(0xFFFECACA)),
       ),
       child: Row(
         children: [
           const Icon(Icons.error_outline_rounded,
-              color: Color(0xFFD32F2F), size: 18),
+              color: Color(0xFFB91C1C), size: 18),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               message,
               style: const TextStyle(
                 fontSize: 12.5,
-                color: Color(0xFFD32F2F),
+                color: Color(0xFFB91C1C),
                 height: 1.4,
               ),
             ),

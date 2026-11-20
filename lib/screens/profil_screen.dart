@@ -52,7 +52,7 @@ class ProfilScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF1A56DB), Color(0xFF1E3A8A)],
+                        colors: [Color(0xFF2563EB), Color(0xFF1E3A8A)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),

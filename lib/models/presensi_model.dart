@@ -1,29 +1,35 @@
-/// PresensiModel — Representasi satu record presensi harian siswa PKL.
+/// PresensiModel — satu record presensi harian siswa PKL.
 ///
-/// Field ini sesuai dengan kebutuhan UI desain dan siap di-map
-/// ke response JSON dari endpoint BE Laravel nanti.
+/// Sumber: simakin-api AbsensiSiswaResource (GET/POST /api/absensi):
+/// {
+///   "id": 1, "tanggal": "2026-11-20", "status": "hadir|izin|sakit|libur",
+///   "latitude": "-7.40", "longitude": "110.40", "foto_masuk": "/storage/...",
+///   "jam_masuk": "07:50:00", "jam_shift_mulai": "07:30:00", "jam_shift_selesai": "16:00:00",
+///   "keterangan": null, "berkas_pendukung": null, "status_submit": "success|failed",
+///   "dikoreksi_oleh": null, "created_at": "2026-11-20T00:50:00.000000Z"
+/// }
+///
+/// Catatan: presensi hanya sekali sehari (jam masuk), API tidak punya jam pulang.
 class PresensiModel {
   final int? id;
-  final String tanggal; // format: 'yyyy-MM-dd'
+  final String tanggal; // 'yyyy-MM-dd'
   final String statusKehadiran; // 'hadir' | 'izin' | 'sakit' | 'libur'
-  final String? jamMasuk; // '07:30'
-  final String? jamPulang; // '16:00'
+  final String? jamMasuk; // 'HH:mm'
   final String? shiftKerja; // '07:30 - 16:00 WIB'
-  final String? fotoSelfie; // path file / URL
-  final String? suratFile; // path file / URL untuk izin & sakit
-  final String? keterangan; // keterangan izin/sakit/libur
+  final String? fotoSelfie; // URL relatif dari API (/storage/...)
+  final String? suratFile; // URL relatif berkas pendukung
+  final String? keterangan;
   final double? latitude;
   final double? longitude;
   final String? alamatLokasi;
-  final String? dikirimPada; // waktu submit, format: 'HH:mm WIB'
-  final String status; // 'terkirim' | 'disetujui' | 'ditolak'
+  final String? dikirimPada; // 'HH:mm WIB'
+  final String status; // 'terkirim' | 'dikoreksi' | 'gagal'
 
   const PresensiModel({
     this.id,
     required this.tanggal,
     required this.statusKehadiran,
     this.jamMasuk,
-    this.jamPulang,
     this.shiftKerja,
     this.fotoSelfie,
     this.suratFile,
@@ -35,73 +41,44 @@ class PresensiModel {
     this.status = 'terkirim',
   });
 
-  factory PresensiModel.fromJson(Map<String, dynamic> json) {
-    return PresensiModel(
-      id: json['id'] as int?,
-      tanggal: json['tanggal'] as String,
-      statusKehadiran: json['status_kehadiran'] as String,
-      jamMasuk: json['jam_masuk'] as String?,
-      jamPulang: json['jam_pulang'] as String?,
-      shiftKerja: json['shift_kerja'] as String?,
-      fotoSelfie: json['foto_selfie'] as String?,
-      suratFile: json['surat_file'] as String?,
-      keterangan: json['keterangan'] as String?,
-      latitude: (json['latitude'] as num?)?.toDouble(),
-      longitude: (json['longitude'] as num?)?.toDouble(),
-      alamatLokasi: json['alamat_lokasi'] as String?,
-      dikirimPada: json['dikirim_pada'] as String?,
-      status: json['status'] as String? ?? 'terkirim',
-    );
+  static String? _hhmm(dynamic v) {
+    final s = v?.toString();
+    if (s == null || s.length < 5) return null;
+    return s.substring(0, 5);
   }
 
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'tanggal': tanggal,
-        'status_kehadiran': statusKehadiran,
-        'jam_masuk': jamMasuk,
-        'jam_pulang': jamPulang,
-        'shift_kerja': shiftKerja,
-        'foto_selfie': fotoSelfie,
-        'surat_file': suratFile,
-        'keterangan': keterangan,
-        'latitude': latitude,
-        'longitude': longitude,
-        'alamat_lokasi': alamatLokasi,
-        'dikirim_pada': dikirimPada,
-        'status': status,
-      };
+  static double? _num(dynamic v) => v == null ? null : double.tryParse(v.toString());
 
-  PresensiModel copyWith({
-    int? id,
-    String? tanggal,
-    String? statusKehadiran,
-    String? jamMasuk,
-    String? jamPulang,
-    String? shiftKerja,
-    String? fotoSelfie,
-    String? suratFile,
-    String? keterangan,
-    double? latitude,
-    double? longitude,
-    String? alamatLokasi,
-    String? dikirimPada,
-    String? status,
-  }) {
+  factory PresensiModel.fromJson(Map<String, dynamic> json) {
+    final mulai = _hhmm(json['jam_shift_mulai']);
+    final selesai = _hhmm(json['jam_shift_selesai']);
+
+    String? dikirim;
+    final created = DateTime.tryParse(json['created_at']?.toString() ?? '')?.toLocal();
+    if (created != null) {
+      dikirim =
+          '${created.hour.toString().padLeft(2, '0')}:${created.minute.toString().padLeft(2, '0')} WIB';
+    }
+
+    String status = 'terkirim';
+    if (json['dikoreksi_oleh'] != null) status = 'dikoreksi';
+    if (json['status_submit'] == 'failed') status = 'gagal';
+
+    final tanggalRaw = json['tanggal']?.toString() ?? '';
+
     return PresensiModel(
-      id: id ?? this.id,
-      tanggal: tanggal ?? this.tanggal,
-      statusKehadiran: statusKehadiran ?? this.statusKehadiran,
-      jamMasuk: jamMasuk ?? this.jamMasuk,
-      jamPulang: jamPulang ?? this.jamPulang,
-      shiftKerja: shiftKerja ?? this.shiftKerja,
-      fotoSelfie: fotoSelfie ?? this.fotoSelfie,
-      suratFile: suratFile ?? this.suratFile,
-      keterangan: keterangan ?? this.keterangan,
-      latitude: latitude ?? this.latitude,
-      longitude: longitude ?? this.longitude,
-      alamatLokasi: alamatLokasi ?? this.alamatLokasi,
-      dikirimPada: dikirimPada ?? this.dikirimPada,
-      status: status ?? this.status,
+      id: json['id'] as int?,
+      tanggal: tanggalRaw.length >= 10 ? tanggalRaw.substring(0, 10) : tanggalRaw,
+      statusKehadiran: json['status']?.toString() ?? 'hadir',
+      jamMasuk: _hhmm(json['jam_masuk']),
+      shiftKerja: (mulai != null && selesai != null) ? '$mulai - $selesai WIB' : null,
+      fotoSelfie: json['foto_masuk']?.toString(),
+      suratFile: json['berkas_pendukung']?.toString(),
+      keterangan: json['keterangan']?.toString(),
+      latitude: _num(json['latitude']),
+      longitude: _num(json['longitude']),
+      dikirimPada: dikirim,
+      status: status,
     );
   }
 }

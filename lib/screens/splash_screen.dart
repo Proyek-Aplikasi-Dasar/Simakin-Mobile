@@ -10,7 +10,7 @@ class SplashScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF1565C0),
+      backgroundColor: const Color(0xFF2563EB),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -33,7 +33,7 @@ class SplashScreen extends StatelessWidget {
               child: const Icon(
                 Icons.school_rounded,
                 size: 56,
-                color: Color(0xFF1565C0),
+                color: Color(0xFF2563EB),
               ),
             ),
             const SizedBox(height: 32),

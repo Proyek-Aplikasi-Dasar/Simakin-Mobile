@@ -1,22 +1,26 @@
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../models/pengajuan_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/pengajuan_provider.dart';
+import '../providers/profil_siswa_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/figma_ui.dart';
 import 'pengajuan_screen.dart';
 import 'presensi_screen.dart';
 
-/// HomeScreen — Tab Home dalam MainScreen (tanpa Scaffold).
+/// HomeScreen — Figma 01A/01B/01C (MOBILE — SISWA).
 ///
-/// Menampilkan dashboard utama PKL:
-/// - SimakIn app header
-/// - Hero card status PKL (otomatis sinkron dengan PengajuanProvider)
-/// - Menu Utama PKL (grid 2x2)
-/// - Feed pengumuman (horizontal scroll)
+/// State hero card diambil dari data asli (GET /api/pengajuan-pkl):
+/// - 01A belum ada pengajuan / ditolak → "Kamu Belum Mengajukan Tempat PKL"
+/// - 01B pengajuan pending              → status Menunggu + Cek Progres
+/// - 01C pengajuan disetujui            → Tempat PKL + kartu Nilai Akhir
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final void Function(int tabIndex)? onNavigateTab;
+  const HomeScreen({super.key, this.onNavigateTab});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -28,234 +32,277 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<PengajuanProvider>().loadPengajuan();
+      context.read<ProfilSiswaProvider>().loadLokasiAktif();
     });
   }
 
+  void _openPengajuan(int tab) => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => StatusPengajuanScreen(initialTabIndex: tab)),
+      );
+
+  void _segera(String fitur) => ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$fitur belum tersedia.')),
+      );
+
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Column(
-        children: [
-          _buildSimakinHeader(),
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildUserCard(),
-                    const SizedBox(height: 24),
-                    _buildMenuUtamaSection(),
-                    const SizedBox(height: 24),
-                    _buildPengumumanSection(),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+    final pengajuan = context.watch<PengajuanProvider>();
+    final list = pengajuan.pengajuanList;
+    final PengajuanModel? latest = list.isEmpty ? null : list.first;
+    final approved = latest?.isApproved ?? false;
+    final pending = latest?.isPending ?? false;
 
-  // ─── SimakIn Header ──────────────────────────────────────────────────────
-
-  Widget _buildSimakinHeader() {
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-      child: Row(
-        children: [
-          // Logo "S"
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Center(
-              child: Text(
-                'S',
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 22,
-                  height: 1,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      children: [
+        const SimakinHeaderBar(),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () async {
+              await Future.wait([
+                context.read<PengajuanProvider>().refresh(),
+                context.read<ProfilSiswaProvider>().loadLokasiAktif(),
+              ]);
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(top: 4, bottom: 120),
               children: [
-                Text(
-                  'SimakIn',
-                  style: GoogleFonts.poppins(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: AppColors.textPrimary,
-                    height: 1.2,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: _HeroCard(
+                    latest: latest,
+                    onAjukan: () => _openPengajuan(0),
+                    onCekProgres: () => _openPengajuan(1),
                   ),
                 ),
-                Text(
-                  'SMK NEGERI 1 MAGELANG',
-                  style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    color: AppColors.textSecondary,
-                    letterSpacing: 0.3,
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Menu Utama PKL', style: AppText.titleMd.copyWith(letterSpacing: -0.32)),
+                      const SizedBox(height: 8),
+                      _menuGrid(),
+                    ],
                   ),
                 ),
+                if (approved) ...[
+                  const SizedBox(height: 32),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _nilaiAkhirCard(),
+                  ),
+                ],
+                if (pengajuan.isLoading && latest == null && !pending)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 24),
+                    child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                  ),
               ],
             ),
           ),
-          // Notification bell
-          Stack(
-            clipBehavior: Clip.none,
+        ),
+      ],
+    );
+  }
+
+  Widget _menuGrid() {
+    Widget card(IconData icon, Color bg, Color fg, String label, VoidCallback onTap) {
+      return GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 100,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            boxShadow: const [
+              BoxShadow(color: Color(0x0D172554), blurRadius: 16, spreadRadius: -2, offset: Offset(0, 4)),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              IconButton(
-                icon: const Icon(Icons.notifications_outlined,
-                    color: AppColors.textSecondary, size: 26),
-                onPressed: () {},
+              IconBubble(icon: icon, background: bg, color: fg),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(label, style: AppText.bodyLg, maxLines: 1),
               ),
-              Positioned(
-                right: 10,
-                top: 8,
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: AppColors.error,
-                    shape: BoxShape.circle,
-                  ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        Row(children: [
+          Expanded(
+            child: card(LucideIcons.userRoundCheck, AppColors.brandMuted, AppColors.brand, 'Presensi Harian',
+                () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PresensiScreen()))),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: card(LucideIcons.bookOpenText, AppColors.warningBorder, const Color(0xFF422006),
+                'Jurnal Harian', () => widget.onNavigateTab?.call(1)),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: card(LucideIcons.badgeCheck, AppColors.successLight, AppColors.success, 'Penilaian Bulanan',
+                () => _segera('Penilaian bulanan')),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: card(LucideIcons.rotateCcwClock, AppColors.surfaceMuted, AppColors.textSecondary,
+                'Riwayat Aktivitas', () => widget.onNavigateTab?.call(3)),
+          ),
+        ]),
+      ],
+    );
+  }
+
+  Widget _nilaiAkhirCard() {
+    return SurfaceCard(
+      onTap: () => _segera('Nilai akhir'),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const IconBubble(icon: LucideIcons.award, background: AppColors.accentSubtle, color: AppColors.accentIcon),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Nilai Akhir PKL', style: AppText.titleMdBold.copyWith(letterSpacing: -0.32)),
+                    const SizedBox(height: 2),
+                    Text('Dari guru pembimbing', style: AppText.caption.copyWith(color: AppColors.textSecondary)),
+                  ],
                 ),
               ),
+              const StatusChip(label: 'Belum diinput', dot: true),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const Divider(height: 1, color: AppColors.borderSubtle),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Text('Lihat Nilai Akhir', style: AppText.labelMdSemibold.copyWith(color: AppColors.brand)),
+              const Spacer(),
+              const Icon(LucideIcons.arrowRight, size: 18, color: AppColors.brand),
             ],
           ),
         ],
       ),
     );
   }
+}
 
-  // ─── User Card (Hero) ─────────────────────────────────────────────────────
+/// Hero card biru (gradient) — "Hero Active PKL Status Banner".
+class _HeroCard extends StatelessWidget {
+  final PengajuanModel? latest;
+  final VoidCallback onAjukan;
+  final VoidCallback onCekProgres;
+  const _HeroCard({required this.latest, required this.onAjukan, required this.onCekProgres});
 
-  Widget _buildUserCard() {
+  @override
+  Widget build(BuildContext context) {
+    final user = context.watch<AuthProvider>().currentUser;
+    final profil = context.watch<ProfilSiswaProvider>().profil;
+    final nama = profil?.name.isNotEmpty == true ? profil!.name : (user?.name ?? 'Siswa');
+    final nis = profil?.nis ?? user?.nis ?? user?.username ?? '-';
+    final kelas = profil?.kelas;
+
+    final approved = latest?.isApproved ?? false;
+    final pending = latest?.isPending ?? false;
+    final onBrandMuted = Colors.white.withValues(alpha: 0.8);
+
     return Container(
-      width: double.infinity,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         gradient: const LinearGradient(
-          colors: [Color(0xFF1A56DB), Color(0xFF1E3A8A)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+          begin: Alignment(-0.6, -1),
+          end: Alignment(0.6, 1),
+          colors: [Color(0xFF004AC6), Color(0xFF2563EB), Color(0xFF003EA8)],
         ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF1A56DB).withOpacity(0.35),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
+        boxShadow: const [
+          BoxShadow(color: Color(0x52004AC6), blurRadius: 28, spreadRadius: -6, offset: Offset(0, 12)),
         ],
       ),
       child: Stack(
-        clipBehavior: Clip.none,
         children: [
-          // Decorative circles (background)
           Positioned(
-            right: -20,
-            top: -20,
-            child: Container(
-              width: 140,
-              height: 140,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.06),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 50,
+            right: -40,
             bottom: -40,
-            child: Container(
-              width: 90,
-              height: 90,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.04),
+            child: ImageFiltered(
+              imageFilter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+              child: Container(
+                width: 176,
+                height: 176,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.1)),
               ),
             ),
           ),
-          // Main content
+          Positioned(
+            right: 12,
+            top: approved ? 12 : 64,
+            child: SvgPicture.asset(
+              approved ? 'assets/figma/hero_building.svg' : 'assets/figma/hero_clipboard.svg',
+              width: approved ? 83 : 75,
+              height: approved ? 82 : 90,
+            ),
+          ),
           Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // User row
                 Row(
                   children: [
                     Container(
-                      width: 46,
-                      height: 46,
+                      width: 48,
+                      height: 48,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Colors.white.withOpacity(0.2),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.35),
-                          width: 2,
-                        ),
+                        color: Colors.white.withValues(alpha: 0.2),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.6), width: 1.2),
                       ),
-                      child: const Icon(
-                        Icons.person_rounded,
-                        color: Colors.white,
-                        size: 26,
-                      ),
+                      child: const Icon(LucideIcons.userRound, size: 24, color: Colors.white),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 8),
                     Expanded(
-                      child: Consumer<AuthProvider>(
-                        builder: (context, auth, _) {
-                          final user = auth.currentUser;
-                          final nama = user?.name ?? 'Siswa';
-                          final nis = user?.nis;
-                          final kelas = user?.kelas;
-                          final subtitle = [
-                            if (nis != null) 'NIS: $nis',
-                            if (kelas != null) kelas,
-                          ].join(' • ');
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Halo, $nama 👋',
-                                style: GoogleFonts.poppins(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                ),
-                              ),
-                              if (subtitle.isNotEmpty)
-                                Text(
-                                  subtitle,
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.white70,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                            ],
-                          );
-                        },
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Halo, $nama',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.titleMd.copyWith(color: Colors.white, letterSpacing: -0.32)),
+                          Text(
+                            'NIS: $nis${kelas != null && kelas.isNotEmpty ? ' • $kelas' : ''}',
+                            style: AppText.bodyMd.copyWith(color: onBrandMuted),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
-                // Status content (berbeda per state)
-                _buildPklStatusContent(),
+                const SizedBox(height: 12),
+                Container(height: 1, color: Colors.white.withValues(alpha: 0.15)),
+                const SizedBox(height: 12),
+                if (approved)
+                  ..._aktif(context)
+                else if (pending)
+                  ..._menunggu()
+                else
+                  ..._belum(),
               ],
             ),
           ),
@@ -264,633 +311,89 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildPklStatusContent() {
-    final pengajuanProvider = context.watch<PengajuanProvider>();
-    final list = pengajuanProvider.pengajuanList;
-
-    if (list.isEmpty) {
-      return _contentBelumMengajukan();
-    }
-
-    final p = list.first;
-    final isDisetujui = p.status == 'disetujui' || p.status == 'approved';
-    final isDitolak = p.status == 'ditolak' || p.status == 'rejected';
-
-    if (isDisetujui) {
-      return _contentDiterima(p);
-    } else if (isDitolak) {
-      return _contentDitolak(p);
-    } else {
-      return _contentMenunggu(p);
-    }
-  }
-
-  // State 1: Belum Mengajukan
-  Widget _contentBelumMengajukan() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.12),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white.withOpacity(0.15)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.business_outlined,
-                  color: Colors.white70,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Kamu Belum Mengajukan Tempat PKL',
-                  style: GoogleFonts.poppins(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    height: 1.4,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const StatusPengajuanScreen(initialTabIndex: 0),
-                ),
-              );
-            },
-            icon: const Icon(Icons.arrow_forward_rounded,
-                size: 16, color: Colors.white),
-            label: Text(
-              'Ajukan Tempat PKL',
-              style: GoogleFonts.poppins(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-              ),
-            ),
-            style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: Colors.white, width: 1.5),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)),
-              padding: const EdgeInsets.symmetric(vertical: 10),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // State 2: Menunggu Verifikasi
-  Widget _contentMenunggu(PengajuanModel p) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(
-              'Status Pengajuan PKL',
-              style:
-                  GoogleFonts.poppins(color: Colors.white70, fontSize: 12),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.warning,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                '⏳ Menunggu',
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Text(
-          p.namaPerusahaan,
-          style: GoogleFonts.poppins(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 14,
-          ),
-        ),
-        Text(
-          p.bidangUsaha.isNotEmpty
-              ? p.bidangUsaha
-              : 'Menunggu verifikasi Koordinator PKL',
-          style: GoogleFonts.poppins(color: Colors.white70, fontSize: 12),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const StatusPengajuanScreen(initialTabIndex: 1)),
-              );
-            },
-            icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-            label: Text(
-              'Cek Progres Pengajuan',
-              style: GoogleFonts.poppins(
-                  fontWeight: FontWeight.w600, fontSize: 13),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: AppColors.primary,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)),
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              elevation: 0,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // State 3: Sudah Diterima di Perusahaan
-  Widget _contentDiterima(PengajuanModel p) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.15)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.18),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(Icons.business_rounded,
-                    color: Colors.white, size: 20),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      p.namaPerusahaan,
-                      style: GoogleFonts.poppins(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
-                    ),
-                    Text(
-                      p.bidangUsaha.isNotEmpty
-                          ? p.bidangUsaha
-                          : 'Tempat PKL Resmi Diterima',
-                      style: GoogleFonts.poppins(
-                          color: Colors.white70, fontSize: 11),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Divider(color: Colors.white.withOpacity(0.18), height: 1),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              const Icon(Icons.person_pin_rounded,
-                  color: Colors.white60, size: 16),
-              const SizedBox(width: 6),
-              Text(
-                p.namaKontak.isNotEmpty
-                    ? p.namaKontak
-                    : 'Pembimbing DU/DI Terkait',
-                style: GoogleFonts.poppins(
-                    color: Colors.white70, fontSize: 12),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  // State 4: Pengajuan Ditolak
-  Widget _contentDitolak(PengajuanModel p) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(
-              'Status Pengajuan PKL',
-              style: GoogleFonts.poppins(color: Colors.white70, fontSize: 12),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.error,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                '✕ Belum Diterima',
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Text(
-          p.namaPerusahaan,
-          style: GoogleFonts.poppins(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 14,
-          ),
-        ),
-        Text(
-          p.alasanPenolakan ?? 'Silakan ajukan permohonan ke tempat PKL lain',
-          style: GoogleFonts.poppins(color: Colors.white70, fontSize: 12),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const StatusPengajuanScreen(initialTabIndex: 0)),
-              );
-            },
-            icon: const Icon(Icons.refresh_rounded, size: 16),
-            label: Text(
-              'Pilih Tempat PKL Lain',
-              style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 13),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: AppColors.error,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              elevation: 0,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ─── Menu Utama PKL (2x2 Grid) ────────────────────────────────────────────
-
-  Widget _buildMenuUtamaSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Menu Utama PKL',
-          style: GoogleFonts.poppins(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 14),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 1.45,
-          children: [
-            _buildMenuCard(
-              icon: Icons.how_to_reg_rounded,
-              label: 'Presensi\nHarian',
-              iconBg: AppColors.menuBlue,
-              iconColor: AppColors.primary,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const PresensiScreen(),
-                ),
-              ),
-            ),
-            _buildMenuCard(
-              icon: Icons.edit_note_rounded,
-              label: 'Jurnal\nHarian',
-              iconBg: AppColors.menuYellow,
-              iconColor: AppColors.warning,
-              onTap: () {},
-            ),
-            _buildMenuCard(
-              icon: Icons.workspace_premium_rounded,
-              label: 'Penilaian\nBulanan',
-              iconBg: AppColors.menuGreen,
-              iconColor: AppColors.success,
-              onTap: () {},
-            ),
-            _buildMenuCard(
-              icon: Icons.history_rounded,
-              label: 'Riwayat\nAktivitas',
-              iconBg: AppColors.menuGray,
-              iconColor: AppColors.textSecondary,
-              onTap: () {},
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildMenuCard({
-    required IconData icon,
-    required String label,
-    required Color iconBg,
-    required Color iconColor,
-    required VoidCallback onTap,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
+  Widget _whiteButton(String label, VoidCallback onTap) => Align(
+        alignment: Alignment.centerRight,
+        child: GestureDetector(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(icon, color: iconColor, size: 28),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                  height: 1.3,
-                ),
-              ),
-            ],
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.canvas,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              boxShadow: const [BoxShadow(color: Color(0x0D000000), blurRadius: 1, offset: Offset(0, 1))],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(label, style: AppText.titleMd.copyWith(color: AppColors.brandHover, letterSpacing: -0.32)),
+                const SizedBox(width: 4),
+                const Icon(LucideIcons.arrowRight, size: 14, color: AppColors.brandHover),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-  }
+      );
 
-  // ─── Pengumuman / Feed (Horizontal Scroll) ────────────────────────────────
+  // 01A — Belum Pengajuan (atau ditolak → ajukan lagi)
+  List<Widget> _belum() => [
+        Text(
+          latest?.isRejected == true ? 'Pengajuan kamu belum diterima' : 'Kamu Belum Mengajukan Tempat PKL',
+          style: AppText.bodyLg.copyWith(color: Colors.white, letterSpacing: -0.32),
+        ),
+        const SizedBox(height: 12),
+        _whiteButton('Ajukan Tempat PKL', onAjukan),
+      ];
 
-  Widget _buildPengumumanSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+  // 01B — Menunggu Verifikasi
+  List<Widget> _menunggu() => [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Pengumuman',
-              style: GoogleFonts.poppins(
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-                color: AppColors.textPrimary,
-              ),
+            Expanded(
+              child: Text('Status Pengajuan PKL',
+                  style: AppText.bodyMd.copyWith(color: Colors.white.withValues(alpha: 0.9))),
             ),
-            TextButton(
-              onPressed: () {},
-              child: Text(
-                'Lihat semua →',
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
+            const StatusChip(label: 'Menunggu', tone: ChipTone.warning, icon: LucideIcons.hourglass),
           ],
         ),
-        const SizedBox(height: 6),
-        SizedBox(
-          height: 216,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              _buildAnnouncementCard(
-                tag: '⚠ Penting',
-                tagColor: AppColors.error,
-                time: 'Hari ini, 08:30 WIB',
-                title: 'Batas Pengunggahan Berkas Monitoring 1 Guru Pembimbing',
-                imageGradient: const [Color(0xFF1E40AF), Color(0xFF3B82F6)],
-                bgIcon: Icons.assignment_turned_in_rounded,
-              ),
-              const SizedBox(width: 12),
-              _buildAnnouncementCard(
-                tag: '📅 Agenda',
-                tagColor: AppColors.info,
-                time: 'Kemarin, 08:30 WIB',
-                title: 'Webinar Sesi Industri Fresh Graduate',
-                imageGradient: const [Color(0xFF047857), Color(0xFF34D399)],
-                bgIcon: Icons.ondemand_video_rounded,
-              ),
-              const SizedBox(width: 12),
-              _buildAnnouncementCard(
-                tag: '📌 Info',
-                tagColor: const Color(0xFF8B5CF6),
-                time: '2 hari lalu',
-                title: 'Jadwal Monitoring Dosen Pembimbing Bulan November',
-                imageGradient: const [Color(0xFF92400E), Color(0xFFF59E0B)],
-                bgIcon: Icons.people_alt_rounded,
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+        const SizedBox(height: 8),
+        Text(latest!.namaPerusahaan,
+            style: AppText.bodyLg.copyWith(color: Colors.white, letterSpacing: -0.32)),
+        const SizedBox(height: 12),
+        _whiteButton('Cek Progres Pengajuan', onCekProgres),
+      ];
 
-  Widget _buildAnnouncementCard({
-    required String tag,
-    required Color tagColor,
-    required String time,
-    required String title,
-    required List<Color> imageGradient,
-    required IconData bgIcon,
-  }) {
-    return Container(
-      width: 220,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Image / Thumbnail area
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-            child: SizedBox(
-              height: 104,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  // Gradient background
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: imageGradient,
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                    ),
-                  ),
-                  // Background icon (dekoratif)
-                  Positioned(
-                    right: -10,
-                    bottom: -10,
-                    child: Icon(
-                      bgIcon,
-                      size: 80,
-                      color: Colors.white.withOpacity(0.12),
-                    ),
-                  ),
-                  Center(
-                    child: Icon(
-                      bgIcon,
-                      size: 42,
-                      color: Colors.white.withOpacity(0.55),
-                    ),
-                  ),
-                  // Tag badge
-                  Positioned(
-                    top: 10,
-                    left: 10,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: tagColor,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        tag,
-                        style: GoogleFonts.poppins(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+  // 01C — PKL Aktif
+  List<Widget> _aktif(BuildContext context) {
+    final lokasi = context.read<ProfilSiswaProvider>().lokasiAktif;
+    final guru = lokasi?['guru'];
+    final tempat = lokasi?['perusahaan'] ?? latest!.namaPerusahaan;
+    return [
+        Text('Tempat PKL', style: AppText.bodySm.copyWith(color: AppColors.brandBorder)),
+        const SizedBox(height: 4),
+        Text(tempat,
+            style: AppText.bodyLg.copyWith(color: Colors.white.withValues(alpha: 0.9), letterSpacing: -0.32)),
+        if (guru != null && guru.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
-          ),
-          // Content
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.access_time_rounded,
-                          size: 11, color: AppColors.textTertiary),
-                      const SizedBox(width: 4),
-                      Text(
-                        time,
-                        style: GoogleFonts.poppins(
-                            fontSize: 10, color: AppColors.textTertiary),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  Expanded(
-                    child: Text(
-                      title,
-                      maxLines: 2,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(LucideIcons.idCard, size: 20, color: Colors.white),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(guru,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                        height: 1.35,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Baca selengkapnya →',
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
+                      style: AppText.bodyLg.copyWith(color: Colors.white, letterSpacing: -0.32)),
+                ),
+              ],
             ),
           ),
         ],
-      ),
-    );
+      ];
   }
 }

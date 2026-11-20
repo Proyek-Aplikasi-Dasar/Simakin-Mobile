@@ -31,11 +31,11 @@ class PengajuanModel {
     this.siswaId,
     this.perusahaanId,
     this.gelombangId,
-    required this.namaPerusahaan,
-    required this.alamat,
-    required this.bidangUsaha,
-    required this.namaKontak,
-    required this.noTelepon,
+    this.namaPerusahaan = '',
+    this.alamat = '',
+    this.bidangUsaha = '',
+    this.namaKontak = '',
+    this.noTelepon = '',
     this.catatan,
     this.status = 'pending',
     this.alasanPenolakan,
@@ -88,17 +88,11 @@ class PengajuanModel {
     );
   }
 
+  /// Body POST /api/pengajuan-pkl — API (StorePengajuanPklRequest) hanya
+  /// menerima perusahaan_id + gelombang_id; field lain diabaikan server.
   Map<String, dynamic> toJson() => {
-        'nama_perusahaan': namaPerusahaan,
-        'alamat': alamat,
-        'bidang_usaha': bidangUsaha,
-        'nama_kontak': namaKontak,
-        'no_telepon': noTelepon,
-        if (perusahaanId != null) 'perusahaan_id': perusahaanId,
-        if (gelombangId != null) 'gelombang_id': gelombangId,
-        if (catatan != null) 'catatan': catatan,
-        if (tanggalMulai != null) 'tanggal_mulai': tanggalMulai,
-        if (tanggalSelesai != null) 'tanggal_selesai': tanggalSelesai,
+        'perusahaan_id': perusahaanId,
+        'gelombang_id': gelombangId,
       };
 
   // Status label untuk UI

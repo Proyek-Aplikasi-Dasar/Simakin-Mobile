@@ -95,13 +95,13 @@ class AktivitasScreen extends StatelessWidget {
                   _buildActivityCard(
                     context: context,
                     icon: Icons.edit_note_rounded,
-                    iconColor: const Color(0xFFF59E0B),
+                    iconColor: const Color(0xFFEAB308),
                     iconBg: AppColors.menuYellow,
                     title: 'Jurnal Kegiatan',
                     desc:
                         'Laporkan rincian pekerjaan dan tugas kejuruan kegiatan PKL industri.',
                     buttonLabel: 'Tulis Jurnal Hari Ini →',
-                    buttonColor: const Color(0xFFF59E0B),
+                    buttonColor: const Color(0xFFEAB308),
                     onTap: () {},
                   ),
                   const SizedBox(height: 28),
@@ -134,7 +134,7 @@ class AktivitasScreen extends StatelessWidget {
                         child: _buildQuickCard(
                           context: context,
                           icon: Icons.menu_book_rounded,
-                          iconColor: const Color(0xFFF59E0B),
+                          iconColor: const Color(0xFFEAB308),
                           iconBg: AppColors.menuYellow,
                           title: 'Riwayat Jurnal',
                           subtitle: 'Semua logbook PKL',

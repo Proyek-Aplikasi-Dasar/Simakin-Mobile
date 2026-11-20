@@ -273,7 +273,7 @@ class _MapPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: const Color(0xFFE8F0E8),
+      color: const Color(0xFFECFDF5),
       child: Stack(
         children: [
           // Grid simulasi peta
