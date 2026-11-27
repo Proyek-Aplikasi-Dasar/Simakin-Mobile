@@ -224,10 +224,11 @@ class SiswaBottomNav extends StatelessWidget {
   final ValueChanged<int> onTap;
   const SiswaBottomNav({super.key, required this.currentIndex, required this.onTap});
 
+  // Label & ikon sesuai Figma: Home, Aktivitas, Chat (FAB slot), Riwayat, Profile
   static const _items = [
     (LucideIcons.house, 'Home'),
     (LucideIcons.clipboardCheck, 'Aktivitas'),
-    (LucideIcons.messageCircle, 'Chat'),
+    (LucideIcons.messageCircle, 'Chat'), // slot kosong, FAB di atasnya
     (LucideIcons.history, 'Riwayat'),
     (LucideIcons.userRound, 'Profile'),
   ];
@@ -235,29 +236,33 @@ class SiswaBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
+    // Tinggi total: 64px nav + safe area bawah, plus ruang FAB (-18px dari top)
     return SizedBox(
       height: 82 + bottom,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // Dock shape (putih dengan tonjolan di tengah untuk FAB)
+          // ── Dock shape SVG (putih, tonjolan tengah untuk FAB) ──────────────
           Positioned.fill(
             bottom: bottom,
             child: SvgPicture.asset('assets/figma/nav_dock.svg', fit: BoxFit.fill),
           ),
+          // Tutup safe area bawah dengan warna surface agar tidak transparan
           if (bottom > 0)
-            Positioned(left: 0, right: 0, bottom: 0, height: bottom, child: const ColoredBox(color: AppColors.surface)),
+            Positioned(
+              left: 0, right: 0, bottom: 0, height: bottom,
+              child: const ColoredBox(color: AppColors.surface),
+            ),
+
+          // ── Row item navigasi ───────────────────────────────────────────────
           Positioned(
-            left: 12,
-            right: 12,
-            bottom: bottom,
-            height: 64,
+            left: 12, right: 12, bottom: bottom, height: 64,
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: List.generate(_items.length, (i) {
                 final (icon, label) = _items[i];
-                final active = currentIndex == i;
-                final isChat = i == 2;
+                final isActive = currentIndex == i;
+                final isChatSlot = i == 2;
+
                 return Expanded(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
@@ -265,25 +270,39 @@ class SiswaBottomNav extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        if (isChat)
-                          const SizedBox(height: 20)
+                        if (isChatSlot)
+                          // Spacer kosong setinggi icon — FAB menggantikan slot ini
+                          const SizedBox(height: 25)
                         else
-                          Container(
+                          // Pill aktif: 39×25, radius full, brandMuted (#DBEAFE)
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
                             width: 39,
                             height: 25,
                             decoration: BoxDecoration(
-                              color: active ? AppColors.brandMuted : Colors.transparent,
-                              borderRadius: BorderRadius.circular(25),
+                              color: isActive ? AppColors.brandMuted : Colors.transparent,
+                              borderRadius: BorderRadius.circular(999),
                             ),
-                            child: Icon(icon, size: 20,
-                                color: active ? AppColors.brand : const Color(0xFF525252)),
+                            child: Icon(
+                              icon,
+                              size: 20,
+                              // Aktif: brand (#2563EB), tidak aktif: neutral/600 (#525252)
+                              color: isActive ? AppColors.brand : const Color(0xFF525252),
+                            ),
                           ),
                         const SizedBox(height: 2),
                         Text(
                           label,
                           style: AppText.labelMdMedium.copyWith(
-                            color: active ? const Color(0xFF171717) : AppColors.textSecondary,
-                            fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                            // Aktif: neutral/900 (#171717), tidak aktif: slate/600 (#475569)
+                            color: isChatSlot
+                                ? const Color(0xFF475569)
+                                : isActive
+                                    ? const Color(0xFF171717)
+                                    : const Color(0xFF525252),
+                            fontWeight: isActive && !isChatSlot
+                                ? FontWeight.w600
+                                : FontWeight.w500,
                           ),
                         ),
                       ],
@@ -293,24 +312,54 @@ class SiswaBottomNav extends StatelessWidget {
               }),
             ),
           ),
-          // Chat FAB (ring 50x40 biru + ikon)
+
+          // ── Chat FAB (Ring + Icon, posisi top: -15px dari bottom nav) ──────
+          // Figma: FAB Ring (50×40) di left:170, top:-15; FAB Icon (20×20) di left:185, top:-5
           Positioned(
-            top: 3,
+            top: -15,
             left: 0,
             right: 0,
             child: Center(
               child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: () => onTap(2),
-                child: Container(
+                child: SizedBox(
                   width: 50,
                   height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.brand,
-                    borderRadius: BorderRadius.circular(19),
-                    boxShadow: const [BoxShadow(color: Color(0x332563EB), blurRadius: 8, offset: Offset(0, 4))],
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      // Ring background (dari Figma: nav_fab_ring.svg, atau fallback container)
+                      Positioned.fill(
+                        child: SvgPicture.asset(
+                          'assets/figma/nav_fab_ring.svg',
+                          fit: BoxFit.fill,
+                          // Fallback jika SVG ring tidak ada
+                          placeholderBuilder: (_) => Container(
+                            decoration: BoxDecoration(
+                              color: AppColors.brand,
+                              borderRadius: BorderRadius.circular(19),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x402563EB),
+                                  blurRadius: 12,
+                                  offset: Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      // Icon di tengah FAB
+                      Center(
+                        child: SvgPicture.asset(
+                          'assets/figma/nav_fab_icon.svg',
+                          width: 20,
+                          height: 20,
+                        ),
+                      ),
+                    ],
                   ),
-                  alignment: Alignment.center,
-                  child: SvgPicture.asset('assets/figma/nav_fab_icon.svg', width: 20, height: 20),
                 ),
               ),
             ),

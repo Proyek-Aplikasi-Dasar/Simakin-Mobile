@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../providers/presensi_provider.dart';
 import '../models/presensi_model.dart';
 import '../services/presensi_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/figma_ui.dart';
 
 /// PresensiScreen — Screen utama Presensi Harian PKL.
 ///
@@ -320,29 +322,7 @@ class _PresensiScreenState extends State<PresensiScreen> {
   }
 
   PreferredSizeWidget _buildAppBar() {
-    return AppBar(
-      backgroundColor: Colors.white,
-      elevation: 0,
-      surfaceTintColor: Colors.transparent,
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back_ios_rounded,
-            color: AppColors.textPrimary, size: 20),
-        onPressed: () => Navigator.of(context).pop(),
-      ),
-      title: Text(
-        'Presensi Harian',
-        style: GoogleFonts.poppins(
-          color: AppColors.textPrimary,
-          fontWeight: FontWeight.bold,
-          fontSize: 16,
-        ),
-      ),
-      centerTitle: false,
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(1),
-        child: Container(height: 1, color: AppColors.border),
-      ),
-    );
+    return PageAppBar(title: 'Presensi Harian');
   }
 
   Widget _buildForm(PresensiProvider provider) {
@@ -404,75 +384,54 @@ class _PresensiScreenState extends State<PresensiScreen> {
   // ── Info Card Presensi Hari Ini ───────────────────────────────────────────
 
   Widget _buildInfoCard(PresensiProvider provider) {
-    return Container(
+    return SurfaceCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
+          // Header: IconBubble + judul + waktu buka
           Row(
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: AppColors.menuBlue,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.event_note_rounded,
-                    color: AppColors.primary, size: 20),
+              IconBubble(
+                icon: LucideIcons.calendarCheck,
+                background: AppColors.brandSubtle,
+                color: AppColors.brand,
+                size: 40,
+                iconSize: 20,
               ),
               const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Presensi Hari Ini',
-                    style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                      color: AppColors.textPrimary,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Presensi Hari Ini', style: AppText.bodyMdSemibold),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Dibuka 07:20 — 11:00 WIB, sekali sehari',
+                      style: AppText.caption,
                     ),
-                  ),
-                  Text(
-                    'Dibuka 07:20 — 11:00 WIB sekat sehari',
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
           const SizedBox(height: 14),
-          const Divider(height: 1, color: AppColors.divider),
+          const Divider(height: 1, color: AppColors.borderSubtle),
           const SizedBox(height: 14),
-          // Tanggal & Shift
+          // Chip tanggal & shift
           Row(
             children: [
               Expanded(
                 child: _buildInfoChip(
-                  icon: Icons.calendar_today_rounded,
+                  icon: LucideIcons.calendarDays,
                   label: 'Tanggal',
                   value: _todayFormatted,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: _buildInfoChip(
-                  icon: Icons.access_time_rounded,
+                  icon: LucideIcons.clock,
                   label: 'Shift Kerja 🔒',
                   value: provider.shiftLabel,
                 ),
@@ -490,10 +449,10 @@ class _PresensiScreenState extends State<PresensiScreen> {
     required String value,
   }) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.surfaceSubtle,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -501,26 +460,13 @@ class _PresensiScreenState extends State<PresensiScreen> {
         children: [
           Row(
             children: [
-              Icon(icon, size: 13, color: AppColors.textSecondary),
-              const SizedBox(width: 5),
-              Text(
-                label,
-                style: GoogleFonts.poppins(
-                  fontSize: 10,
-                  color: AppColors.textSecondary,
-                ),
-              ),
+              Icon(icon, size: 12, color: AppColors.textTertiary),
+              const SizedBox(width: 4),
+              Text(label, style: AppText.caption),
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            value,
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
-            ),
-          ),
+          Text(value, style: AppText.labelMdSemibold),
         ],
       ),
     );
@@ -529,59 +475,29 @@ class _PresensiScreenState extends State<PresensiScreen> {
   // ── Status Kehadiran ──────────────────────────────────────────────────────
 
   Widget _buildStatusKehadiranSection() {
-    return Container(
+    return SurfaceCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              RichText(
-                text: TextSpan(
-                  children: [
-                    TextSpan(
-                      text: 'Status Kehadiran ',
-                      style: GoogleFonts.poppins(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                        color: AppColors.textPrimary,
+              Expanded(
+                child: RichText(
+                  text: TextSpan(
+                    children: [
+                      TextSpan(
+                        text: 'Status Kehadiran',
+                        style: AppText.bodyMdSemibold,
                       ),
-                    ),
-                    TextSpan(
-                      text: '*Wajib',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        color: AppColors.error,
-                        fontWeight: FontWeight.w500,
+                      TextSpan(
+                        text: '  *Wajib',
+                        style: AppText.caption.copyWith(
+                          color: AppColors.error,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: () {},
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Text(
-                  'Pilih status harian',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    color: AppColors.primary,
+                    ],
                   ),
                 ),
               ),
@@ -590,13 +506,13 @@ class _PresensiScreenState extends State<PresensiScreen> {
           const SizedBox(height: 12),
           Row(
             children: [
-              _buildStatusChip('hadir', Icons.check_circle_rounded, 'Hadir'),
+              _buildStatusChip('hadir', LucideIcons.userRoundCheck, 'Hadir'),
               const SizedBox(width: 8),
-              _buildStatusChip('izin', Icons.assignment_rounded, 'Izin'),
+              _buildStatusChip('izin', LucideIcons.fileText, 'Izin'),
               const SizedBox(width: 8),
-              _buildStatusChip('sakit', Icons.medical_services_rounded, 'Sakit'),
+              _buildStatusChip('sakit', LucideIcons.thermometer, 'Sakit'),
               const SizedBox(width: 8),
-              _buildStatusChip('libur', Icons.beach_access_rounded, 'Libur'),
+              _buildStatusChip('libur', LucideIcons.umbrella, 'Libur'),
             ],
           ),
         ],
@@ -606,24 +522,25 @@ class _PresensiScreenState extends State<PresensiScreen> {
 
   Widget _buildStatusChip(String value, IconData icon, String label) {
     final isSelected = _selectedStatus == value;
-    Color chipColor;
-    Color iconColor;
+    // Warna per status sesuai token Figma
+    final Color activeColor;
+    final Color activeBg;
     switch (value) {
       case 'hadir':
-        chipColor = AppColors.primary;
-        iconColor = AppColors.primary;
+        activeColor = AppColors.brand;
+        activeBg = AppColors.brandMuted;
         break;
       case 'izin':
-        chipColor = AppColors.info;
-        iconColor = AppColors.info;
+        activeColor = const Color(0xFF0369A1); // sky/700
+        activeBg = const Color(0xFFE0F2FE); // sky/100
         break;
       case 'sakit':
-        chipColor = AppColors.error;
-        iconColor = AppColors.error;
+        activeColor = AppColors.error;
+        activeBg = AppColors.errorLight;
         break;
-      default:
-        chipColor = AppColors.textSecondary;
-        iconColor = AppColors.textSecondary;
+      default: // libur
+        activeColor = AppColors.textSecondary;
+        activeBg = AppColors.surfaceSubtle;
     }
 
     return Expanded(
@@ -632,21 +549,20 @@ class _PresensiScreenState extends State<PresensiScreen> {
           setState(() {
             _selectedStatus = value;
             _showValidationError = false;
-            // Reset form saat ganti status
             _foto = null;
             _berkas = null;
             _keteranganController.clear();
           });
         },
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: isSelected ? chipColor : Colors.white,
-            borderRadius: BorderRadius.circular(10),
+            color: isSelected ? activeBg : AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(
-              color: isSelected ? chipColor : AppColors.border,
-              width: 1.5,
+              color: isSelected ? activeColor : AppColors.border,
+              width: isSelected ? 1.5 : 1,
             ),
           ),
           child: Column(
@@ -655,15 +571,13 @@ class _PresensiScreenState extends State<PresensiScreen> {
               Icon(
                 icon,
                 size: 18,
-                color: isSelected ? Colors.white : iconColor,
+                color: isSelected ? activeColor : AppColors.iconDefault,
               ),
               const SizedBox(height: 4),
               Text(
                 label,
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: isSelected ? Colors.white : AppColors.textSecondary,
+                style: AppText.captionSemibold.copyWith(
+                  color: isSelected ? activeColor : AppColors.textSecondary,
                 ),
               ),
             ],
@@ -969,32 +883,36 @@ class _PresensiScreenState extends State<PresensiScreen> {
   Widget _buildSubmitButton(PresensiProvider provider) {
     return SizedBox(
       width: double.infinity,
-      child: ElevatedButton.icon(
+      child: ElevatedButton(
         onPressed: provider.isSubmitting ? null : _submit,
-        icon: provider.isSubmitting
-            ? const SizedBox(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.brand,
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: AppColors.brand.withOpacity(0.5),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          elevation: 0,
+          minimumSize: const Size.fromHeight(48),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (provider.isSubmitting) ...[
+              const SizedBox(
                 width: 18,
                 height: 18,
-                child: CircularProgressIndicator(
-                    strokeWidth: 2, color: Colors.white),
-              )
-            : const Icon(Icons.send_rounded, size: 18),
-        label: Text(
-          provider.isSubmitting ? 'Mengirim...' : 'Presensi Sekarang',
-          style: GoogleFonts.poppins(
-            fontWeight: FontWeight.w700,
-            fontSize: 14,
-          ),
-        ),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: AppColors.primary.withOpacity(0.6),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          elevation: 0,
+                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+              ),
+              const SizedBox(width: 10),
+              Text('Mengirim...', style: AppText.bodyMdSemibold.copyWith(color: Colors.white)),
+            ] else ...[
+              const Icon(LucideIcons.send, size: 18, color: Colors.white),
+              const SizedBox(width: 8),
+              Text('Presensi Sekarang', style: AppText.bodyMdSemibold.copyWith(color: Colors.white)),
+            ],
+          ],
         ),
       ),
     );
@@ -1166,15 +1084,10 @@ class _PresensiScreenState extends State<PresensiScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        border: Border.all(color: AppColors.borderSubtle),
+        boxShadow: AppShadow.xs,
       ),
       child: child,
     );
@@ -1461,63 +1374,58 @@ class _PresensiScreenState extends State<PresensiScreen> {
       sub = _gpsError ?? 'Ketuk Ulangi untuk mencoba lagi';
     }
 
-    return Container(
-      padding: const EdgeInsets.all(12),
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: ok ? AppColors.surfaceVariant : AppColors.errorLight,
-        borderRadius: BorderRadius.circular(10),
+        color: ok
+            ? AppColors.successLight
+            : (_showValidationError && !ok)
+                ? AppColors.errorLight
+                : AppColors.surfaceSubtle,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(
-          color: (_showValidationError && !ok) ? AppColors.error : AppColors.border,
+          color: ok
+              ? AppColors.successBorder
+              : (_showValidationError && !ok)
+                  ? AppColors.errorBorder
+                  : AppColors.border,
         ),
       ),
       child: Row(
         children: [
-          Icon(ok ? Icons.location_on_rounded : Icons.location_off_rounded,
-              size: 18, color: ok ? AppColors.primary : AppColors.error),
-          const SizedBox(width: 8),
+          Icon(
+            ok ? LucideIcons.mapPin : LucideIcons.mapPinOff,
+            size: 18,
+            color: ok ? AppColors.success : AppColors.error,
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                Text(
-                  sub,
-                  style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
+                Text(title, style: AppText.labelMdSemibold.copyWith(
+                  color: ok ? AppColors.success : AppColors.textPrimary,
+                )),
+                Text(sub, style: AppText.caption),
               ],
             ),
           ),
           if (_gpsLoading)
             const SizedBox(
-                width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-          else if (ok)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.successLight,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                '✓ GPS',
-                style: GoogleFonts.poppins(
-                  fontSize: 10,
-                  color: AppColors.success,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              width: 18, height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand),
             )
+          else if (ok)
+            StatusChip(label: '✓ GPS', tone: ChipTone.success)
           else
-            TextButton(onPressed: _ambilLokasi, child: const Text('Ulangi')),
+            GestureDetector(
+              onTap: _ambilLokasi,
+              child: Text(
+                'Ulangi',
+                style: AppText.labelMdSemibold.copyWith(color: AppColors.brand),
+              ),
+            ),
         ],
       ),
     );
