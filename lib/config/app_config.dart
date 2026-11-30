@@ -28,7 +28,9 @@ class AppConfig {
 
   // ─── BACKEND PORT ────────────────────────────────────────────────────────────
   /// Port tempat `php artisan serve` berjalan (default: 8000).
-  static const int backendPort = 8000;
+  /// Kalau port 8000 dipakai proyek lain, jalankan API di port lain lalu:
+  ///   flutter run -d chrome --web-port 5555 --dart-define=API_PORT=8010
+  static const int backendPort = int.fromEnvironment('API_PORT', defaultValue: 8000);
 
   // ─── PHYSICAL DEVICE IP (Ubah hanya saat testing di HP fisik) ───────────────
   /// IP komputer yang menjalankan Laravel BE saat pakai HP fisik.

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../theme/app_theme.dart';
 
 /// Komponen UI bersama, diterjemahkan dari Figma "MOBILE — SISWA".
@@ -10,7 +11,17 @@ import '../theme/app_theme.dart';
 class SimakinHeaderBar extends StatelessWidget implements PreferredSizeWidget {
   final bool hasUnread;
   final VoidCallback? onBellTap;
-  const SimakinHeaderBar({super.key, this.hasUnread = true, this.onBellTap});
+
+  /// Ganti tombol bel dengan widget lain (mis. di onboarding). Null = bel.
+  final Widget? trailing;
+  final bool showBell;
+  const SimakinHeaderBar({
+    super.key,
+    this.hasUnread = true,
+    this.onBellTap,
+    this.trailing,
+    this.showBell = true,
+  });
 
   @override
   Size get preferredSize => const Size.fromHeight(64);
@@ -33,46 +44,50 @@ class SimakinHeaderBar extends StatelessWidget implements PreferredSizeWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('SimakIn', style: AppText.titleMdBold.copyWith(letterSpacing: -0.32)),
-              Text('SMK NEGERI 1 MAGELANG',
-                  style: AppText.captionMedium.copyWith(color: AppColors.textTertiary)),
+              Text(
+                'SMK NEGERI 1 MAGELANG',
+                style: AppText.captionMedium.copyWith(color: AppColors.textTertiary),
+              ),
             ],
           ),
           const Spacer(),
-          GestureDetector(
-            onTap: onBellTap,
-            child: SizedBox(
-              width: 40,
-              height: 40,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AppColors.brandSubtle,
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
+          ?trailing,
+          if (trailing == null && showBell)
+            GestureDetector(
+              onTap: onBellTap,
+              child: SizedBox(
+                width: 40,
+                height: 40,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AppColors.brandSubtle,
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                      ),
+                      child: const Icon(LucideIcons.bell, size: 20, color: AppColors.brand),
                     ),
-                    child: const Icon(LucideIcons.bell, size: 20, color: AppColors.brand),
-                  ),
-                  if (hasUnread)
-                    Positioned(
-                      left: 29,
-                      top: 1,
-                      child: Container(
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: AppColors.error,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.surface, width: 2),
+                    if (hasUnread)
+                      Positioned(
+                        left: 29,
+                        top: 1,
+                        child: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: AppColors.error,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppColors.surface, width: 2),
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -92,10 +107,17 @@ class PageAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Figma App Bar: bg/canvas 90% + bayangan halus 0 1 8 rgba(0,0,0,.04), tanpa garis.
     return AppBar(
-      backgroundColor: AppColors.surface,
-      surfaceTintColor: Colors.transparent,
+      backgroundColor: AppColors.canvas.withValues(alpha: 0.9),
+      shadowColor: const Color(0x0A000000),
       elevation: 0,
+      flexibleSpace: const DecoratedBox(
+        decoration: BoxDecoration(
+          boxShadow: [BoxShadow(color: Color(0x0A000000), offset: Offset(0, 1), blurRadius: 8)],
+        ),
+      ),
+      surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
       automaticallyImplyLeading: false,
       titleSpacing: showBack ? 0 : 16,
@@ -112,10 +134,6 @@ class PageAppBar extends StatelessWidget implements PreferredSizeWidget {
           : null,
       title: Text(title, style: AppText.titleLg),
       actions: actions,
-      bottom: const PreferredSize(
-        preferredSize: Size.fromHeight(1),
-        child: Divider(height: 1, color: AppColors.borderSubtle),
-      ),
     );
   }
 }
@@ -140,11 +158,11 @@ class IconBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(radius)),
-        child: Icon(icon, size: iconSize, color: color),
-      );
+    width: size,
+    height: size,
+    decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(radius)),
+    child: Icon(icon, size: iconSize, color: color),
+  );
 }
 
 enum ChipTone { neutral, success, warning, danger, brand }
@@ -155,15 +173,21 @@ class StatusChip extends StatelessWidget {
   final ChipTone tone;
   final IconData? icon;
   final bool dot;
-  const StatusChip({super.key, required this.label, this.tone = ChipTone.neutral, this.icon, this.dot = false});
+  const StatusChip({
+    super.key,
+    required this.label,
+    this.tone = ChipTone.neutral,
+    this.icon,
+    this.dot = false,
+  });
 
   (Color, Color, Color) get _c => switch (tone) {
-        ChipTone.success => (AppColors.successLight, AppColors.successBorder, AppColors.success),
-        ChipTone.warning => (AppColors.warningLight, AppColors.warningBorder, AppColors.warning),
-        ChipTone.danger => (AppColors.errorLight, AppColors.errorBorder, AppColors.error),
-        ChipTone.brand => (AppColors.brandSubtle, AppColors.brandBorder, AppColors.brand),
-        ChipTone.neutral => (AppColors.neutralBg, AppColors.border, AppColors.neutralFg),
-      };
+    ChipTone.success => (AppColors.successLight, AppColors.successBorder, AppColors.success),
+    ChipTone.warning => (AppColors.warningLight, AppColors.warningBorder, AppColors.warning),
+    ChipTone.danger => (AppColors.errorLight, AppColors.errorBorder, AppColors.error),
+    ChipTone.brand => (AppColors.brandSubtle, AppColors.brandBorder, AppColors.brand),
+    ChipTone.neutral => (AppColors.neutralBg, AppColors.border, AppColors.neutralFg),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -179,7 +203,11 @@ class StatusChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (dot) ...[
-            Container(width: 6, height: 6, decoration: BoxDecoration(color: fg, shape: BoxShape.circle)),
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
+            ),
             const SizedBox(width: 6),
           ] else if (icon != null) ...[
             Icon(icon, size: 12, color: fg),
@@ -233,6 +261,9 @@ class SiswaBottomNav extends StatelessWidget {
     (LucideIcons.userRound, 'Profile'),
   ];
 
+  /// Figma: Home/Aktivitas/Chat slate/600, Riwayat/Profile neutral/600.
+  static Color _inactiveColor(int i) => i >= 3 ? AppColors.neutral600 : AppColors.textSecondary;
+
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
@@ -250,13 +281,19 @@ class SiswaBottomNav extends StatelessWidget {
           // Tutup safe area bawah dengan warna surface agar tidak transparan
           if (bottom > 0)
             Positioned(
-              left: 0, right: 0, bottom: 0, height: bottom,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: bottom,
               child: const ColoredBox(color: AppColors.surface),
             ),
 
           // ── Row item navigasi ───────────────────────────────────────────────
           Positioned(
-            left: 12, right: 12, bottom: bottom, height: 64,
+            left: 12,
+            right: 12,
+            bottom: bottom,
+            height: 64,
             child: Row(
               children: List.generate(_items.length, (i) {
                 final (icon, label) = _items[i];
@@ -286,23 +323,16 @@ class SiswaBottomNav extends StatelessWidget {
                             child: Icon(
                               icon,
                               size: 20,
-                              // Aktif: brand (#2563EB), tidak aktif: neutral/600 (#525252)
-                              color: isActive ? AppColors.brand : const Color(0xFF525252),
+                              // Aktif: brand; tidak aktif: warna per item sesuai Figma.
+                              color: isActive ? AppColors.brand : _inactiveColor(i),
                             ),
                           ),
                         const SizedBox(height: 2),
                         Text(
                           label,
+                          // Figma: Label/MD/Medium; aktif slate/900, tidak aktif per item.
                           style: AppText.labelMdMedium.copyWith(
-                            // Aktif: neutral/900 (#171717), tidak aktif: slate/600 (#475569)
-                            color: isChatSlot
-                                ? const Color(0xFF475569)
-                                : isActive
-                                    ? const Color(0xFF171717)
-                                    : const Color(0xFF525252),
-                            fontWeight: isActive && !isChatSlot
-                                ? FontWeight.w600
-                                : FontWeight.w500,
+                            color: isActive && !isChatSlot ? AppColors.textPrimary : _inactiveColor(i),
                           ),
                         ),
                       ],
@@ -316,7 +346,7 @@ class SiswaBottomNav extends StatelessWidget {
           // ── Chat FAB (Ring + Icon, posisi top: -15px dari bottom nav) ──────
           // Figma: FAB Ring (50×40) di left:170, top:-15; FAB Icon (20×20) di left:185, top:-5
           Positioned(
-            top: -15,
+            top: 3, // Figma: -15px dari baris item (baris item mulai 18px di bawah atas dock)
             left: 0,
             right: 0,
             child: Center(
@@ -340,24 +370,14 @@ class SiswaBottomNav extends StatelessWidget {
                               color: AppColors.brand,
                               borderRadius: BorderRadius.circular(19),
                               boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x402563EB),
-                                  blurRadius: 12,
-                                  offset: Offset(0, 4),
-                                ),
+                                BoxShadow(color: Color(0x402563EB), blurRadius: 12, offset: Offset(0, 4)),
                               ],
                             ),
                           ),
                         ),
                       ),
                       // Icon di tengah FAB
-                      Center(
-                        child: SvgPicture.asset(
-                          'assets/figma/nav_fab_icon.svg',
-                          width: 20,
-                          height: 20,
-                        ),
-                      ),
+                      Center(child: SvgPicture.asset('assets/figma/nav_fab_icon.svg', width: 20, height: 20)),
                     ],
                   ),
                 ),

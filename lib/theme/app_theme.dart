@@ -16,6 +16,11 @@ class AppColors {
   static const Color brandSubtle = Color(0xFFEFF6FF); // bg/brand-subtle, blue/50
   static const Color brandMuted = Color(0xFFDBEAFE); // bg/brand-muted, blue/100
   static const Color brandBorder = Color(0xFFBFDBFE); // blue/200, text/on-inverse-muted
+  static const Color brandIdentity = Color(0xFF004AC6); // gradien kartu profil (awal)
+  static const Color brandIdentityDeep = Color(0xFF003EA8); // gradien kartu profil (akhir)
+  static const Color brandInk = Color(0xFF172554); // blue/950 (teks banner konfirmasi)
+  static const Color dangerSolid = Color(0xFFDC2626); // red/600 (tombol destruktif)
+  static const Color scrim = Color(0x800F1729); // overlay bottom sheet / dialog
 
   // ─── Background (bg/*) ──────────────────────────────────────────────────────
   static const Color canvas = Color(0xFFF8FAFC); // bg/canvas
@@ -26,7 +31,11 @@ class AppColors {
 
   // ─── Text (text/*) ──────────────────────────────────────────────────────────
   static const Color textPrimary = Color(0xFF0F172A); // text/primary
+  static const Color textStrong = Color(0xFF334155); // slate/700 (deskripsi login)
+  static const Color textSlate950 = Color(0xFF020617); // slate/950
+  static const Color textSlate800 = Color(0xFF1E293B); // slate/800 (judul field presensi)
   static const Color textSecondary = Color(0xFF475569); // text/secondary
+  static const Color neutral600 = Color(0xFF525252); // neutral/600 (nav Riwayat/Profile)
   static const Color textTertiary = Color(0xFF64748B); // text/tertiary
   static const Color textPlaceholder = Color(0xFF94A3B8); // text/placeholder
   static const Color textOnBrand = Color(0xFFFFFFFF); // text/on-brand
@@ -45,12 +54,15 @@ class AppColors {
   static const Color success = Color(0xFF047857); // status/success/fg
   static const Color successLight = Color(0xFFECFDF5); // status/success/bg
   static const Color successBorder = Color(0xFFA7F3D0); // status/success/border
+  static const Color successMuted = Color(0xFFD1FAE5); // emerald/100
   static const Color successSolid = Color(0xFF10B981); // emerald/500
   static const Color warning = Color(0xFFA16207); // yellow/700
   static const Color warningLight = Color(0xFFFEF9C3); // yellow/100
+  static const Color warningStrongBorder = Color(0xFFFDE047); // yellow/300 (chip menunggu)
   static const Color warningBorder = Color(0xFFFEF08A); // status/warning/border
   static const Color error = Color(0xFFB91C1C); // status/danger/fg
   static const Color errorLight = Color(0xFFFEF2F2); // red/50
+  static const Color dangerMuted = Color(0xFFFEE2E2); // red/100 (chip Sakit)
   static const Color errorBorder = Color(0xFFFECACA); // red/200
   static const Color neutralFg = Color(0xFF475569); // status/neutral/fg
   static const Color neutralBg = Color(0xFFF1F5F9); // status/neutral/bg
@@ -78,6 +90,7 @@ class AppRadius {
   static const double md = 8;
   static const double lg = 12;
   static const double xl = 16;
+  static const double xxl = 24; // radius/2xl
   static const double full = 999;
 }
 
@@ -103,6 +116,20 @@ class AppText {
   static TextStyle _p(double size, FontWeight w, double lh, [Color c = AppColors.textPrimary]) =>
       GoogleFonts.poppins(fontSize: size, fontWeight: w, height: lh / size, color: c);
 
+  static TextStyle get headingLgBold =>
+      _p(30, FontWeight.w700, 38, AppColors.brand).copyWith(letterSpacing: -0.6); // Heading/LG/Bold
+  static TextStyle get headingSmBold =>
+      _p(20, FontWeight.w700, 30).copyWith(letterSpacing: -0.4); // Heading/SM/Bold
+  static TextStyle get headingMdBold =>
+      _p(24, FontWeight.w700, 32).copyWith(letterSpacing: -0.48); // Heading/MD/Bold
+  static TextStyle get headingSmSemibold =>
+      _p(20, FontWeight.w600, 30).copyWith(letterSpacing: -0.4); // Heading/SM/Semibold
+  static TextStyle get bodyMdMedium => _p(14, FontWeight.w500, 20); // Body/MD/Medium
+  static TextStyle get bodyCompact =>
+      _p(13, FontWeight.w400, 20, AppColors.textTertiary); // Body/Compact/Regular
+  static TextStyle get bodySmMedium => _p(12, FontWeight.w500, 18); // Body/SM/Medium
+  static TextStyle get labelSmBold => _p(10, FontWeight.w700, 14); // Label/SM/Bold
+  static TextStyle get labelLgMedium => _p(14, FontWeight.w500, 20); // Label/LG/Medium
   static TextStyle get titleLg => _p(18, FontWeight.w600, 26); // Title/LG/Semibold
   static TextStyle get titleMdBold => _p(16, FontWeight.w700, 24); // Title/MD/Bold
   static TextStyle get titleMd => _p(16, FontWeight.w600, 24); // Title/MD/Semibold
@@ -139,10 +166,8 @@ class AppTheme {
       scaffoldBackgroundColor: AppColors.canvas,
     );
     return base.copyWith(
-      textTheme: GoogleFonts.poppinsTextTheme(base.textTheme).apply(
-        bodyColor: AppColors.textPrimary,
-        displayColor: AppColors.textPrimary,
-      ),
+      textTheme: GoogleFonts.poppinsTextTheme(base.textTheme)
+          .apply(bodyColor: AppColors.textPrimary, displayColor: AppColors.textPrimary),
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.textPrimary,

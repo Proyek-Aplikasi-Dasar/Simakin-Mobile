@@ -1,11 +1,11 @@
 {
-    "name": "project_smkn1",
-    "short_name": "project_smkn1",
+    "name": "SimakIn",
+    "short_name": "SimakIn",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#2563EB",
+    "theme_color": "#2563EB",
+    "description": "SimakIn - Sistem Informasi Manajemen Aktivitas & Kegiatan Industri SMK Negeri 1 Magelang",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
 
@@ -29,7 +30,7 @@ class ChatScreen extends StatelessWidget {
                 ),
                 const Spacer(),
                 IconButton(
-                  icon: const Icon(Icons.edit_outlined,
+                  icon: const Icon(LucideIcons.pencil,
                       color: AppColors.primary, size: 22),
                   onPressed: () {},
                 ),
@@ -48,7 +49,7 @@ class ChatScreen extends StatelessWidget {
                   time: '10:30',
                   unread: 2,
                   avatarColor: AppColors.primary,
-                  avatarIcon: Icons.school_rounded,
+                  avatarIcon: LucideIcons.graduationCap,
                 ),
                 _buildChatItem(
                   name: 'Guru Pembimbing',
@@ -57,7 +58,7 @@ class ChatScreen extends StatelessWidget {
                   time: 'Kemarin',
                   unread: 0,
                   avatarColor: const Color(0xFF10B981),
-                  avatarIcon: Icons.person_rounded,
+                  avatarIcon: LucideIcons.user,
                 ),
                 _buildChatItem(
                   name: 'Admin PKL',
@@ -66,7 +67,7 @@ class ChatScreen extends StatelessWidget {
                   time: '2 hari',
                   unread: 1,
                   avatarColor: const Color(0xFFEAB308),
-                  avatarIcon: Icons.admin_panel_settings_rounded,
+                  avatarIcon: LucideIcons.shieldUser,
                 ),
               ],
             ),

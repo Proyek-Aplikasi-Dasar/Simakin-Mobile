@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/auth_provider.dart';
 import '../providers/profil_siswa_provider.dart';
@@ -92,7 +93,7 @@ class AppRouter {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, size: 64, color: Colors.red),
+            const Icon(LucideIcons.circleAlert, size: 64, color: Colors.red),
             const SizedBox(height: 16),
             Text(
               'Halaman tidak ditemukan',

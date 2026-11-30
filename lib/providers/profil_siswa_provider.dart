@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/master_models.dart';
 import '../services/siswa_service.dart';
 import 'auth_provider.dart';
@@ -44,8 +45,7 @@ class ProfilSiswaProvider extends ChangeNotifier {
   bool get _isSiswa => _auth.isAuthenticated && (_auth.currentUser?.isSiswa ?? false);
 
   /// Router menunggu (splash) selama status profil siswa belum diketahui.
-  bool get sedangMemuat =>
-      _isSiswa && (_status == ProfilStatus.unknown || _status == ProfilStatus.loading);
+  bool get sedangMemuat => _isSiswa && (_status == ProfilStatus.unknown || _status == ProfilStatus.loading);
 
   /// True jika siswa wajib melengkapi & konfirmasi profil dulu.
   bool get perluKonfirmasi =>
@@ -83,6 +83,23 @@ class ProfilSiswaProvider extends ChangeNotifier {
       _status = ProfilStatus.error;
     }
     notifyListeners();
+  }
+
+  /// Simpan sebagai draf (PUT /siswa/me/profil) tanpa konfirmasi.
+  Future<bool> simpanDraft(Map<String, dynamic> data) async {
+    _isSaving = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      _profil = await _service.updateProfil(data);
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString().replaceFirst('Exception: ', '');
+      return false;
+    } finally {
+      _isSaving = false;
+      notifyListeners();
+    }
   }
 
   /// Simpan profil lalu konfirmasi. Return true jika berhasil.

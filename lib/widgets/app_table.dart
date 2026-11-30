@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
 
@@ -179,9 +180,9 @@ class _AppTableState<T> extends State<AppTable<T>> {
                           Icon(
                             _sortKey == col.key
                                 ? (_ascending
-                                    ? Icons.arrow_upward_rounded
-                                    : Icons.arrow_downward_rounded)
-                                : Icons.unfold_more_rounded,
+                                    ? LucideIcons.arrowUp
+                                    : LucideIcons.arrowDown)
+                                : LucideIcons.chevronsUpDown,
                             size: 14,
                             color: _sortKey == col.key
                                 ? AppColors.primary
@@ -263,7 +264,7 @@ class _SearchField extends StatelessWidget {
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: GoogleFonts.poppins(fontSize: 13, color: AppColors.textTertiary),
-          prefixIcon: const Icon(Icons.search_rounded, size: 18, color: AppColors.textTertiary),
+          prefixIcon: const Icon(LucideIcons.search, size: 18, color: AppColors.textTertiary),
           filled: true,
           fillColor: AppColors.surfaceVariant,
           contentPadding: const EdgeInsets.symmetric(horizontal: 12),
@@ -315,12 +316,12 @@ class _PaginationBar extends StatelessWidget {
         Row(
           children: [
             _PageBtn(
-              icon: Icons.first_page_rounded,
+              icon: LucideIcons.chevronsLeft,
               enabled: currentPage > 0,
               onTap: () => onPageChanged(0),
             ),
             _PageBtn(
-              icon: Icons.chevron_left_rounded,
+              icon: LucideIcons.chevronLeft,
               enabled: currentPage > 0,
               onTap: () => onPageChanged(currentPage - 1),
             ),
@@ -337,12 +338,12 @@ class _PaginationBar extends StatelessWidget {
               ),
             ),
             _PageBtn(
-              icon: Icons.chevron_right_rounded,
+              icon: LucideIcons.chevronRight,
               enabled: currentPage < totalPages - 1,
               onTap: () => onPageChanged(currentPage + 1),
             ),
             _PageBtn(
-              icon: Icons.last_page_rounded,
+              icon: LucideIcons.chevronsRight,
               enabled: currentPage < totalPages - 1,
               onTap: () => onPageChanged(totalPages - 1),
             ),

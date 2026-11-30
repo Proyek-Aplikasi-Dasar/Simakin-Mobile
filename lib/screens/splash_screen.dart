@@ -1,62 +1,38 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
-/// SplashScreen — Tampil saat app pertama dibuka dan AuthProvider
-/// sedang mengecek token di FlutterSecureStorage.
-/// GoRouter akan otomatis redirect ke /login atau /home
-/// setelah authProvider.isInitialized == true.
+import '../theme/app_theme.dart';
+
+/// SplashScreen — tampil saat app dibuka / sesudah login, ketika token dan
+/// status profil siswa sedang dicek. GoRouter otomatis pindah ke /login,
+/// /lengkapi-profil, atau /home setelah selesai.
+///
+/// Figma belum punya frame splash, jadi dipakai gaya brand yang sama dengan
+/// Login: logo SimakIn di tengah, latar terang, indikator loading biru.
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF2563EB),
+      backgroundColor: AppColors.canvas,
       body: Center(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // Logo / Icon app
-            Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.2),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.school_rounded,
-                size: 56,
-                color: Color(0xFF2563EB),
-              ),
-            ),
-            const SizedBox(height: 32),
-            const Text(
-              'SMKN 1',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 32,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 2,
-              ),
-            ),
-            const SizedBox(height: 8),
+            SvgPicture.asset('assets/figma/logo_mark_80.svg', width: 80, height: 80),
+            const SizedBox(height: AppSpace.s12),
+            Text('SimakIn', style: AppText.headingLgBold),
+            const SizedBox(height: AppSpace.s2),
             Text(
-              'Memuat...',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.7),
-                fontSize: 14,
-              ),
+              'SMK Negeri 1 Magelang',
+              style: AppText.bodyCompactMedium.copyWith(color: AppColors.textTertiary),
             ),
-            const SizedBox(height: 48),
-            const CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+            const SizedBox(height: AppSpace.s32),
+            const SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.brand),
             ),
           ],
         ),

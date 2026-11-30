@@ -1,329 +1,301 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
 import '../theme/app_theme.dart';
+import '../widgets/figma_ui.dart';
 import 'presensi_screen.dart';
 
-/// AktivitasScreen — Tab Aktivitas dalam MainScreen.
+/// AktivitasScreen — Tab Aktivitas (Figma "06 - Aktivitas", node 458:42596).
 ///
-/// Menampilkan aktivitas PKL hari ini:
-/// - Presensi Harian
-/// - Jurnal Kegiatan
-/// - Akses cepat riwayat
+/// - Kartu sapaan: chip tanggal hari ini + "Aktivitas Hari Ini"
+/// - Kartu Presensi Harian dengan tombol "Isi Presensi Sekarang"
+/// - Kartu Jurnal Kegiatan dengan tombol "Tulis Jurnal Hari Ini" (API jurnal belum ada)
+/// - Akses Cepat Riwayat: Riwayat Presensi & Riwayat Jurnal → tab Riwayat
 class AktivitasScreen extends StatelessWidget {
-  /// Callback saat user ingin berpindah tab dari dalam AktivitasScreen.
-  /// Contoh: tap "Riwayat Presensi" → pindah ke tab Riwayat (index 2).
+  /// Pindah tab dari dalam AktivitasScreen (2 = Riwayat, dipetakan di MainScreen).
   final void Function(int tabIndex)? onNavigateTab;
 
   const AktivitasScreen({super.key, this.onNavigateTab});
 
+  static String _tanggalHariIni() {
+    const hari = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+    const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+    final n = DateTime.now();
+    return '${hari[n.weekday - 1]}, ${n.day} ${bulan[n.month - 1]} ${n.year}';
+  }
+
+  static const _cardShadow = [BoxShadow(color: Color(0x0D000000), offset: Offset(0, 1), blurRadius: 2)];
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
+      bottom: false,
       child: Column(
         children: [
-          _buildHeader(),
+          const SimakinHeaderBar(showBell: false),
           Expanded(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Date badge
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.calendar_today_rounded,
-                            size: 14, color: AppColors.primary),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Senin, 18 Nov 2024',
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(AppSpace.s16, AppSpace.s16, AppSpace.s16, 112),
+              children: [
+                _buildSapaan(),
+                const SizedBox(height: AppSpace.s16),
+                _buildKartuAksi(
+                  icon: LucideIcons.clock,
+                  bubbleSolid: true,
+                  judul: 'Presensi Harian',
+                  deskripsi: 'Catat kehadiran harian PKL dengan verifikasi radius GPS dan kamera selfie secara akurat.',
+                  tombol: _TombolBesar(
+                    label: 'Isi Presensi Sekarang',
+                    icon: LucideIcons.shieldCheck,
+                    outline: false,
+                    onTap: () =>
+                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PresensiScreen())),
                   ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Aktivitas Hari Ini',
-                    style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 20,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  Text(
-                    'Yuk catat kehadiran dan laporan kegiatan PKL-mu tepat waktu!',
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-
-                  // Presensi Harian Card
-                  _buildActivityCard(
-                    context: context,
-                    icon: Icons.access_time_filled_rounded,
-                    iconColor: AppColors.primary,
-                    iconBg: AppColors.menuBlue,
-                    title: 'Presensi Harian',
-                    desc:
-                        'Catat kehadiran masuk & pulang PKL dengan verifikasi radius GPS dan kamera selfie secara akurat.',
-                    buttonLabel: 'Isi Presensi Sekarang →',
-                    buttonColor: AppColors.primary,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const PresensiScreen(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Jurnal Kegiatan Card
-                  _buildActivityCard(
-                    context: context,
-                    icon: Icons.edit_note_rounded,
-                    iconColor: const Color(0xFFEAB308),
-                    iconBg: AppColors.menuYellow,
-                    title: 'Jurnal Kegiatan',
-                    desc:
-                        'Laporkan rincian pekerjaan dan tugas kejuruan kegiatan PKL industri.',
-                    buttonLabel: 'Tulis Jurnal Hari Ini →',
-                    buttonColor: const Color(0xFFEAB308),
-                    onTap: () {},
-                  ),
-                  const SizedBox(height: 28),
-
-                  // Akses Cepat Riwayat
-                  Text(
-                    'Akses Cepat Riwayat',
-                    style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildQuickCard(
-                          context: context,
-                          icon: Icons.how_to_reg_rounded,
-                          iconColor: AppColors.primary,
-                          iconBg: AppColors.menuBlue,
-                          title: 'Riwayat Presensi',
-                          subtitle: 'Daftar presensi',
-                          onTap: () => onNavigateTab?.call(2),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildQuickCard(
-                          context: context,
-                          icon: Icons.menu_book_rounded,
-                          iconColor: const Color(0xFFEAB308),
-                          iconBg: AppColors.menuYellow,
-                          title: 'Riwayat Jurnal',
-                          subtitle: 'Semua logbook PKL',
-                          onTap: () => onNavigateTab?.call(2),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Center(
-              child: Text(
-                'S',
-                style: GoogleFonts.poppins(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 22,
-                  height: 1,
                 ),
-              ),
+                const SizedBox(height: AppSpace.s16),
+                _buildKartuAksi(
+                  icon: LucideIcons.fileText,
+                  bubbleSolid: false,
+                  judul: 'Jurnal Kegiatan',
+                  deskripsi: 'Laporkan rincian pekerjaan dan tugas kejuruan kegiatan harian PKL industri.',
+                  tombol: _TombolBesar(
+                    label: 'Tulis Jurnal Hari Ini',
+                    icon: LucideIcons.pencil,
+                    outline: true,
+                    onTap: () => ScaffoldMessenger.of(context)
+                        .showSnackBar(const SnackBar(content: Text('Fitur Jurnal Kegiatan segera hadir.'))),
+                  ),
+                ),
+                const SizedBox(height: AppSpace.s20),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
+                  child: Text(
+                    'Akses Cepat Riwayat',
+                    style: AppText.labelMdSemibold.copyWith(color: AppColors.textStrong),
+                  ),
+                ),
+                const SizedBox(height: AppSpace.s8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _AksesCepat(
+                        icon: LucideIcons.history,
+                        iconSize: 14,
+                        judul: 'Riwayat Presensi',
+                        sub: 'Daftar presensi',
+                        onTap: () => onNavigateTab?.call(2),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpace.s10),
+                    Expanded(
+                      child: _AksesCepat(
+                        icon: LucideIcons.folderOpen,
+                        iconSize: 16,
+                        judul: 'Riwayat Jurnal',
+                        sub: 'Semua logbook PKL',
+                        onTap: () => onNavigateTab?.call(2),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ),
-          const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('SimakIn',
-                  style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: AppColors.textPrimary)),
-              Text('SMK NEGERI 1 MAGELANG',
-                  style: GoogleFonts.poppins(
-                      fontSize: 10, color: AppColors.textSecondary)),
-            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _buildActivityCard({
-    required BuildContext context,
-    required IconData icon,
-    required Color iconColor,
-    required Color iconBg,
-    required String title,
-    required String desc,
-    required String buttonLabel,
-    required Color buttonColor,
-    VoidCallback? onTap,
-  }) {
+  Widget _buildSapaan() {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(AppSpace.s16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.borderSubtle),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        boxShadow: const [BoxShadow(color: Color(0x0D000000), offset: Offset(0, 1), blurRadius: 1)],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: iconColor, size: 24),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                title,
-                style: GoogleFonts.poppins(
-                    fontWeight: FontWeight.bold, fontSize: 15),
-              ),
-            ],
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s10, vertical: AppSpace.s4),
+            decoration: BoxDecoration(
+              color: AppColors.brandSubtle,
+              borderRadius: BorderRadius.circular(AppRadius.full),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(LucideIcons.calendarDays, size: 16, color: AppColors.brandHover),
+                const SizedBox(width: AppSpace.s6),
+                Text(_tanggalHariIni(), style: AppText.captionSemibold.copyWith(color: AppColors.brandHover)),
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.s10),
+          Text('Aktivitas Hari Ini', style: AppText.titleMdBold),
+          const SizedBox(height: AppSpace.s6),
           Text(
-            desc,
-            style: GoogleFonts.poppins(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-              height: 1.5,
-            ),
-          ),
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: onTap,
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(color: buttonColor, width: 1.5),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
-                foregroundColor: buttonColor,
-                padding: const EdgeInsets.symmetric(vertical: 11),
-              ),
-              child: Text(
-                buttonLabel,
-                style: GoogleFonts.poppins(
-                    fontWeight: FontWeight.w600, fontSize: 13),
-              ),
-            ),
+            'Yuk catat kehadiran dan laporan kegiatan PKL-mu tepat waktu!',
+            style: AppText.bodySm.copyWith(color: AppColors.textTertiary),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildQuickCard({
-    required BuildContext context,
+  Widget _buildKartuAksi({
     required IconData icon,
-    required Color iconColor,
-    required Color iconBg,
-    required String title,
-    required String subtitle,
-    VoidCallback? onTap,
+    required bool bubbleSolid,
+    required String judul,
+    required String deskripsi,
+    required Widget tombol,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: iconBg,
-                borderRadius: BorderRadius.circular(10),
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.s16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.borderSubtle),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        boxShadow: _cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: bubbleSolid ? AppColors.brand : AppColors.brandSubtle,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                ),
+                child: Icon(icon, size: 24, color: bubbleSolid ? AppColors.textOnBrand : AppColors.brand),
               ),
-              child: Icon(icon, color: iconColor, size: 20),
+              const SizedBox(width: AppSpace.s12),
+              Expanded(child: Text(judul, style: AppText.titleMdBold.copyWith(letterSpacing: -0.32))),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Text(deskripsi, style: AppText.bodySm),
+          const SizedBox(height: 14),
+          tombol,
+        ],
+      ),
+    );
+  }
+}
+
+/// Siswa/Button Large: solid biru atau garis biru (Figma).
+class _TombolBesar extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool outline;
+  final VoidCallback onTap;
+  const _TombolBesar({required this.label, required this.icon, required this.outline, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = outline ? AppColors.brand : AppColors.textOnBrand;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        boxShadow: const [
+          BoxShadow(color: Color(0x1A000000), offset: Offset(0, 4), blurRadius: 6, spreadRadius: -1),
+          BoxShadow(color: Color(0x1A000000), offset: Offset(0, 2), blurRadius: 4, spreadRadius: -2),
+        ],
+      ),
+      child: Material(
+        color: outline ? AppColors.brandSubtle : AppColors.brand,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          side: outline ? const BorderSide(color: AppColors.brand) : BorderSide.none,
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: 14),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(label, style: AppText.bodyMdSemibold.copyWith(color: fg)),
+                const SizedBox(width: AppSpace.s8),
+                Icon(icon, size: 20, color: fg),
+              ],
             ),
-            const SizedBox(height: 10),
-            Text(
-              title,
-              style: GoogleFonts.poppins(
-                  fontWeight: FontWeight.bold, fontSize: 12),
-            ),
-            Text(
-              subtitle,
-              style: GoogleFonts.poppins(
-                  fontSize: 11, color: AppColors.textSecondary),
-            ),
-          ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AksesCepat extends StatelessWidget {
+  final IconData icon;
+  final double iconSize;
+  final String judul;
+  final String sub;
+  final VoidCallback onTap;
+  const _AksesCepat({
+    required this.icon,
+    required this.iconSize,
+    required this.judul,
+    required this.sub,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: BorderSide(color: AppColors.border.withValues(alpha: 0.8)),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.s12),
+          child: Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: AppColors.brandSubtle,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: Icon(icon, size: iconSize, color: AppColors.brand),
+              ),
+              const SizedBox(width: AppSpace.s10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      judul,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.labelMdSemibold.copyWith(color: AppColors.textSlate800),
+                    ),
+                    Text(
+                      sub,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.labelSmBold.copyWith(
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.textTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

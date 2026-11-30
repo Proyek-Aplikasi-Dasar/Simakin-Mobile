@@ -27,6 +27,10 @@ class PerusahaanModel {
   final String tentangPerusahaan;
   final String? imageUrl;
 
+  /// Koordinat kantor (untuk tombol "Buka Peta & Petunjuk Arah"). Null jika belum diisi admin.
+  final double? latitude;
+  final double? longitude;
+
   const PerusahaanModel({
     required this.id,
     required this.namaPerusahaan,
@@ -43,6 +47,8 @@ class PerusahaanModel {
     required this.kuotaPkl,
     required this.tentangPerusahaan,
     this.imageUrl,
+    this.latitude,
+    this.longitude,
   });
 
   factory PerusahaanModel.fromJson(Map<String, dynamic> json) {
@@ -52,9 +58,7 @@ class PerusahaanModel {
       return v.toString();
     }
 
-    final jurusan = (json['jurusan'] is List)
-        ? (json['jurusan'] as List).whereType<Map>().toList()
-        : <Map>[];
+    final jurusan = (json['jurusan'] is List) ? (json['jurusan'] as List).whereType<Map>().toList() : <Map>[];
 
     final nama = str('nama', 'Tanpa Nama');
     final bidang = str('bidang_usaha');
@@ -78,6 +82,8 @@ class PerusahaanModel {
       pembimbingIndustri: str('pembimbing_industri'),
       kuotaPkl: kuota == null ? 'Tidak dibatasi' : '$kuota siswa',
       tentangPerusahaan: str('deskripsi', 'Belum ada deskripsi perusahaan.'),
+      latitude: double.tryParse(json['latitude']?.toString() ?? ''),
+      longitude: double.tryParse(json['longitude']?.toString() ?? ''),
     );
   }
 }

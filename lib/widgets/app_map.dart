@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
 
@@ -148,19 +149,19 @@ class _AppMapState extends State<AppMap> {
                     child: Column(
                       children: [
                         _MapControlBtn(
-                          icon: Icons.add_rounded,
+                          icon: LucideIcons.plus,
                           onTap: () => setState(() => _currentZoom += 1),
                         ),
                         const SizedBox(height: 4),
                         _MapControlBtn(
-                          icon: Icons.remove_rounded,
+                          icon: LucideIcons.minus,
                           onTap: () => setState(
                               () => _currentZoom = (_currentZoom - 1).clamp(1, 20)),
                         ),
                         if (widget.onOpenMaps != null) ...[
                           const SizedBox(height: 8),
                           _MapControlBtn(
-                            icon: Icons.open_in_new_rounded,
+                            icon: LucideIcons.externalLink,
                             onTap: widget.onOpenMaps!,
                           ),
                         ],
@@ -202,7 +203,7 @@ class _AppMapState extends State<AppMap> {
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
-                    Icons.location_on_rounded,
+                    LucideIcons.mapPin,
                     size: 16,
                     color: AppColors.primary,
                   ),
@@ -235,7 +236,7 @@ class _AppMapState extends State<AppMap> {
                 if (widget.onOpenMaps != null)
                   TextButton.icon(
                     onPressed: widget.onOpenMaps,
-                    icon: const Icon(Icons.directions_rounded, size: 16),
+                    icon: const Icon(LucideIcons.navigation, size: 16),
                     label: Text(
                       'Buka',
                       style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w600),
@@ -311,7 +312,7 @@ class _MapPlaceholder extends StatelessWidget {
                   color: AppColors.primary,
                 ),
                 const Icon(
-                  Icons.location_on_rounded,
+                  LucideIcons.mapPin,
                   color: AppColors.primary,
                   size: 40,
                 ),
