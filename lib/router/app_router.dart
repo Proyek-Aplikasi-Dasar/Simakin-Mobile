@@ -36,12 +36,10 @@ class AppRouter {
       if (!isLoggedIn && !isOnLogin) return '/login';
       if (!isLoggedIn) return null;
 
-      // Siswa: tunggu status profil, lalu wajib lengkapi & konfirmasi profil
-      // (API menolak pengajuan/presensi jika profil belum dikonfirmasi).
-      final bool isOnProfil = currentPath == '/lengkapi-profil';
+      // Siswa: tunggu status profil dimuat saat splash, lalu langsung masuk ke /home
+      // (pengisian/konfirmasi profil dilakukan lewat halaman Profil).
       if (profilProvider.sedangMemuat) return isOnSplash ? null : '/splash';
-      if (profilProvider.perluKonfirmasi) return isOnProfil ? null : '/lengkapi-profil';
-      if (isOnLogin || isOnSplash || isOnProfil) return '/home';
+      if (isOnLogin || isOnSplash) return '/home';
 
       return null;
     },

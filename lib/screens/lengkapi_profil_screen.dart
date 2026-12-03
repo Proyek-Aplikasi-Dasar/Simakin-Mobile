@@ -246,7 +246,9 @@ class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
       ok ? 'Profil berhasil dikonfirmasi.' : (provider.errorMessage ?? 'Gagal menyimpan profil.'),
       error: !ok,
     );
-    // Jika berhasil, router otomatis redirect ke /home.
+    if (ok && Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
   }
 
   bool _cekLangkahTanpaUi(int step) {

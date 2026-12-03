@@ -9,6 +9,8 @@ import '../providers/pengajuan_provider.dart';
 import '../providers/profil_siswa_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/figma_ui.dart';
+import 'detail_profil_screens.dart';
+import 'lengkapi_profil_screen.dart';
 
 /// ProfilScreen — Tab Profile (Figma "13 - Profil", node 458:43930).
 ///
@@ -84,27 +86,41 @@ class ProfilScreen extends StatelessWidget {
                   aktifPkl: aktifPkl,
                   prodi: prodi,
                 ),
+                if (profilProv.perluKonfirmasi) ...[
+                  const SizedBox(height: AppSpace.s12),
+                  _BannerLengkapiProfil(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const LengkapiProfilScreen()),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: AppSpace.s12),
                 _GrupMenu(
                   label: 'DATA DIRI',
                   icon: LucideIcons.userRound,
                   judul: 'Data Pribadi Siswa',
                   sub: 'NIK, NISN, TTL, Kontak & Alamat',
-                  onTap: () => _segeraHadir(context, 'Detail data pribadi'),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const DetailDataPribadiScreen()),
+                  ),
                 ),
                 _GrupMenu(
                   label: 'DATA ORANG TUA',
                   icon: LucideIcons.usersRound,
                   judul: 'Data Orang Tua / Wali',
                   sub: 'Nama, nomor HP & alamat wali',
-                  onTap: () => _segeraHadir(context, 'Detail data orang tua'),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const DetailDataOrangTuaScreen()),
+                  ),
                 ),
                 _GrupMenu(
                   label: 'INFORMASI PKL',
                   icon: LucideIcons.building2,
                   judul: 'Informasi PKL & Mitra Industri',
                   sub: subPkl,
-                  onTap: () => _segeraHadir(context, 'Detail informasi PKL'),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const DetailDataPerusahaanScreen()),
+                  ),
                 ),
                 _GrupMenu(
                   label: 'PENGATURAN',
@@ -399,6 +415,58 @@ class _TombolKeluar extends StatelessWidget {
                     : const Icon(LucideIcons.logOut, size: 20, color: AppColors.error),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BannerLengkapiProfil extends StatelessWidget {
+  final VoidCallback onTap;
+  const _BannerLengkapiProfil({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.warningLight,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        child: Container(
+          padding: const EdgeInsets.all(AppSpace.s16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            border: Border.all(color: AppColors.warningBorder),
+          ),
+          child: Row(
+            children: [
+              const IconBubble(
+                icon: LucideIcons.circleAlert,
+                background: AppColors.surface,
+                color: AppColors.warning,
+                size: 38,
+                iconSize: 20,
+              ),
+              const SizedBox(width: AppSpace.s12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Lengkapi & Konfirmasi Profil',
+                      style: AppText.bodyMdSemibold.copyWith(color: AppColors.warning),
+                    ),
+                    Text(
+                      'Ketuk di sini untuk mengisi data diri, akademik, dan orang tua.',
+                      style: AppText.caption,
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(LucideIcons.chevronRight, size: 20, color: AppColors.warning),
+            ],
           ),
         ),
       ),

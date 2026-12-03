@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+import 'package:camera/camera.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
@@ -32,7 +34,8 @@ class PresensiScreen extends StatefulWidget {
   State<PresensiScreen> createState() => _PresensiScreenState();
 }
 
-class _PresensiScreenState extends State<PresensiScreen> {
+class _PresensiScreenState extends State<PresensiScreen>
+    with WidgetsBindingObserver {
   // ─── Form State ─────────────────────────────────────────────────────────────
   String _selectedStatus = 'hadir'; // default
   UploadFile? _foto; // foto selfie (bytes) untuk status hadir
@@ -55,21 +58,45 @@ class _PresensiScreenState extends State<PresensiScreen> {
   static const int _maxUploadBytes = 5 * 1024 * 1024; // batas API: 5MB
   static const int _maxKeterangan = 250; // penghitung 0/250 sesuai desain
 
-  CameraDevice _kamera = CameraDevice.front; // tombol "Putar Kamera"
+  // Live Camera state
+  List<CameraDescription> _cameras = const [];
+  int _cameraIndex = 0;
+  CameraController? _cameraController;
+  bool _cameraInitializing = true;
+  bool _cameraCapturing = false;
+  bool _flashOn = false;
+  String? _cameraError;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<PresensiProvider>().loadPresensi();
       _ambilLokasi();
+      _initLiveCamera();
     });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _cameraController?.dispose();
     _keteranganController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final controller = _cameraController;
+    if (controller == null || !controller.value.isInitialized) return;
+    if (state == AppLifecycleState.inactive) {
+      controller.dispose();
+    } else if (state == AppLifecycleState.resumed &&
+        _cameras.isNotEmpty &&
+        _selectedStatus == 'hadir') {
+      _startLiveCamera(_cameras[_cameraIndex]);
+    }
   }
 
   // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -143,17 +170,126 @@ class _PresensiScreenState extends State<PresensiScreen> {
     }
   }
 
-  /// Ambil foto selfie dari kamera (di web: ambil/pilih gambar).
-  Future<void> _ambilFoto() async {
+  Future<void> _initLiveCamera() async {
+    if (!mounted) return;
+    setState(() {
+      _cameraInitializing = true;
+      _cameraError = null;
+    });
     try {
-      final x = await ImagePicker().pickImage(
-        source: ImageSource.camera,
-        preferredCameraDevice: _kamera,
-        maxWidth: 1080,
-        imageQuality: 70,
+      _cameras = await availableCameras();
+      if (_cameras.isEmpty) {
+        throw Exception('Kamera tidak ditemukan di perangkat ini.');
+      }
+      final frontIdx = _cameras.indexWhere(
+        (c) => c.lensDirection == CameraLensDirection.front,
       );
-      if (x == null) return;
-      final bytes = await x.readAsBytes();
+      _cameraIndex = frontIdx != -1 ? frontIdx : 0;
+      await _startLiveCamera(_cameras[_cameraIndex]);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _cameraError = _formatCameraError(e);
+        _cameraInitializing = false;
+      });
+    }
+  }
+
+  Future<void> _startLiveCamera(CameraDescription camera) async {
+    final prev = _cameraController;
+    final next = CameraController(
+      camera,
+      ResolutionPreset.medium,
+      enableAudio: false,
+      imageFormatGroup: ImageFormatGroup.jpeg,
+    );
+    _cameraController = next;
+    await prev?.dispose();
+
+    try {
+      await next.initialize();
+      if (!mounted) return;
+      setState(() {
+        _cameraInitializing = false;
+        _cameraError = null;
+        _flashOn = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _cameraError = _formatCameraError(e);
+        _cameraInitializing = false;
+      });
+    }
+  }
+
+  String _formatCameraError(Object e) {
+    if (e is CameraException) {
+      if (e.code == 'CameraAccessDenied' ||
+          e.code == 'CameraAccessDeniedWithoutPrompt') {
+        return 'Izin kamera ditolak. Ketuk untuk coba lagi.';
+      }
+      return e.description ?? e.code;
+    }
+    return e.toString().replaceFirst('Exception: ', '');
+  }
+
+  Future<void> _toggleFlash() async {
+    final controller = _cameraController;
+    if (controller == null || !controller.value.isInitialized) return;
+    try {
+      final nextMode = _flashOn ? FlashMode.off : FlashMode.torch;
+      await controller.setFlashMode(nextMode);
+      if (!mounted) return;
+      setState(() => _flashOn = !_flashOn);
+    } catch (_) {
+      _snack('Flash tidak didukung pada kamera ini.', error: true);
+    }
+  }
+
+  Future<void> _switchCamera() async {
+    if (_cameras.length < 2 || _cameraInitializing || _cameraCapturing) return;
+    final currentDir = _cameras[_cameraIndex].lensDirection;
+    final targetDir = currentDir == CameraLensDirection.front
+        ? CameraLensDirection.back
+        : CameraLensDirection.front;
+    final targetIdx = _cameras.indexWhere((c) => c.lensDirection == targetDir);
+    final nextIdx = targetIdx != -1 ? targetIdx : (_cameraIndex + 1) % _cameras.length;
+    if (nextIdx == _cameraIndex) return;
+
+    setState(() {
+      _cameraInitializing = true;
+      _foto = null;
+    });
+    _cameraIndex = nextIdx;
+    await _startLiveCamera(_cameras[_cameraIndex]);
+    if (!mounted) return;
+    final isFront = _cameras[_cameraIndex].lensDirection == CameraLensDirection.front;
+    _snack(isFront ? 'Kamera depan aktif.' : 'Kamera belakang aktif.');
+  }
+
+  /// Ambil foto selfie langsung dari live camera preview.
+  Future<void> _ambilFoto() async {
+    if (_hasFoto) {
+      setState(() => _foto = null);
+      return;
+    }
+    final controller = _cameraController;
+    if (controller == null || !controller.value.isInitialized) {
+      await _initLiveCamera();
+      return;
+    }
+    if (_cameraCapturing) return;
+
+    setState(() => _cameraCapturing = true);
+    try {
+      final XFile x = await controller.takePicture();
+      if (_flashOn) {
+        try {
+          await controller.setFlashMode(FlashMode.off);
+        } catch (_) {}
+      }
+      final Uint8List bytes = await x.readAsBytes();
       if (bytes.length > _maxUploadBytes) {
         _snack('Ukuran foto maksimal 5MB.', error: true);
         return;
@@ -161,10 +297,16 @@ class _PresensiScreenState extends State<PresensiScreen> {
       final name = x.name.toLowerCase().endsWith('.png')
           ? x.name
           : 'selfie_${DateTime.now().millisecondsSinceEpoch}.jpg';
-      setState(() => _foto = UploadFile(bytes, name));
+      if (!mounted) return;
+      setState(() {
+        _foto = UploadFile(bytes, name);
+        _flashOn = false;
+      });
       _snack('Foto selfie berhasil diambil ✓');
     } catch (e) {
-      _snack('Gagal membuka kamera: $e', error: true);
+      _snack('Gagal mengambil foto: ${_formatCameraError(e)}', error: true);
+    } finally {
+      if (mounted) setState(() => _cameraCapturing = false);
     }
   }
 
@@ -618,9 +760,9 @@ class _PresensiScreenState extends State<PresensiScreen> {
                 ],
               ),
               const SizedBox(height: 14),
-              // Area foto: gelap sebelum foto, pratinjau foto setelah diambil.
+              // Area foto: live camera preview sebelum foto, pratinjau foto setelah diambil.
               GestureDetector(
-                onTap: _ambilFoto,
+                onTap: _hasFoto ? _ambilFoto : (_cameraError != null ? _initLiveCamera : null),
                 child: AspectRatio(
                   aspectRatio: 324 / 322,
                   child: Container(
@@ -634,27 +776,7 @@ class _PresensiScreenState extends State<PresensiScreen> {
                       ),
                       boxShadow: AppShadow.xs,
                     ),
-                    child: _hasFoto
-                        ? Image.memory(_foto!.bytes, fit: BoxFit.cover)
-                        : Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  LucideIcons.scanFace,
-                                  size: 40,
-                                  color: AppColors.textOnBrand.withValues(alpha: 0.7),
-                                ),
-                                const SizedBox(height: AppSpace.s8),
-                                Text(
-                                  'Ketuk tombol kamera untuk ambil selfie',
-                                  style: AppText.labelMd.copyWith(
-                                    color: AppColors.textOnBrand.withValues(alpha: 0.7),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                    child: _buildCameraViewport(),
                   ),
                 ),
               ),
@@ -666,31 +788,27 @@ class _PresensiScreenState extends State<PresensiScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     _CameraSideButton(
-                      icon: LucideIcons.zap,
-                      tooltip: 'Flash',
-                      onTap: () => _snack('Flash diatur dari aplikasi kamera HP saat memotret.'),
+                      icon: _flashOn ? LucideIcons.zap : LucideIcons.zap,
+                      tooltip: _flashOn ? 'Matikan Flash' : 'Nyalakan Flash',
+                      active: _flashOn,
+                      onTap: _toggleFlash,
                     ),
                     _CameraShutterButton(onTap: _ambilFoto),
                     _CameraSideButton(
                       icon: LucideIcons.refreshCw,
                       tooltip: 'Putar kamera',
-                      onTap: () {
-                        setState(() {
-                          _kamera = _kamera == CameraDevice.front ? CameraDevice.rear : CameraDevice.front;
-                        });
-                        _snack(
-                          _kamera == CameraDevice.front
-                              ? 'Kamera depan dipilih.'
-                              : 'Kamera belakang dipilih.',
-                        );
-                      },
+                      onTap: _switchCamera,
                     ),
                   ],
                 ),
               ),
               if (_hasFoto) ...[
                 const SizedBox(height: 14),
-                _StatusSimpanRow(label: 'Foto Tersimpan', aksi: 'Ambil Ulang', onAksi: _ambilFoto),
+                _StatusSimpanRow(
+                  label: 'Foto Tersimpan',
+                  aksi: 'Ambil Ulang',
+                  onAksi: () => setState(() => _foto = null),
+                ),
               ],
               if (errorFoto) _buildValidationText('Foto selfie wajib diambil'),
             ],
@@ -698,6 +816,77 @@ class _PresensiScreenState extends State<PresensiScreen> {
         ),
         const SizedBox(height: AppSpace.s16),
         _buildGpsInfo(),
+      ],
+    );
+  }
+
+  Widget _buildCameraViewport() {
+    if (_hasFoto) {
+      return Image.memory(_foto!.bytes, fit: BoxFit.cover);
+    }
+    if (_cameraError != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                LucideIcons.cameraOff,
+                size: 36,
+                color: AppColors.textOnBrand.withValues(alpha: 0.7),
+              ),
+              const SizedBox(height: AppSpace.s8),
+              Text(
+                _cameraError!,
+                textAlign: TextAlign.center,
+                style: AppText.labelMd.copyWith(
+                  color: AppColors.textOnBrand.withValues(alpha: 0.75),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final controller = _cameraController;
+    if (_cameraInitializing ||
+        controller == null ||
+        !controller.value.isInitialized) {
+      return const Center(
+        child: CircularProgressIndicator(color: Colors.white),
+      );
+    }
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        FittedBox(
+          fit: BoxFit.cover,
+          clipBehavior: Clip.hardEdge,
+          child: SizedBox(
+            width: 320,
+            child: AspectRatio(
+              aspectRatio: 1 / controller.value.aspectRatio,
+              child: CameraPreview(controller),
+            ),
+          ),
+        ),
+        IgnorePointer(
+          child: Center(
+            child: Container(
+              width: 190,
+              height: 230,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(115),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.5),
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -1345,7 +1534,13 @@ class _CameraSideButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
-  const _CameraSideButton({required this.icon, required this.tooltip, required this.onTap});
+  final bool active;
+  const _CameraSideButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.active = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1357,8 +1552,16 @@ class _CameraSideButton extends StatelessWidget {
         child: Container(
           width: 44,
           height: 44,
-          decoration: const BoxDecoration(color: AppColors.surfaceMuted, shape: BoxShape.circle),
-          child: Icon(icon, size: 20, color: AppColors.textSecondary),
+          decoration: BoxDecoration(
+            color: active ? AppColors.warningLight : AppColors.surfaceMuted,
+            shape: BoxShape.circle,
+            border: active ? Border.all(color: AppColors.accentIcon) : null,
+          ),
+          child: Icon(
+            icon,
+            size: 20,
+            color: active ? AppColors.warning : AppColors.textSecondary,
+          ),
         ),
       ),
     );
