@@ -34,7 +34,7 @@ class SiswaService {
   }
 
   /// Penempatan PKL aktif siswa (GET /api/siswa/{id}/lokasi-pkl):
-  /// {'perusahaan': nama, 'guru': nama pembimbing}
+  /// {'perusahaan', 'bidang', 'alamat', 'guru', 'nip', 'telp_guru'}
   Future<Map<String, String?>?> getLokasiAktif(int siswaId) async {
     try {
       final res = await _dio.get('/siswa/$siswaId/lokasi-pkl');
@@ -42,9 +42,15 @@ class SiswaService {
       final list = (data is Map && data['data'] is List) ? data['data'] as List : const [];
       for (final l in list.whereType<Map>()) {
         if (l['status'] != 'active') continue;
+        final perusahaan = l['perusahaan'] as Map?;
+        final guru = l['guru'] as Map?;
         return {
-          'perusahaan': (l['perusahaan'] as Map?)?['nama']?.toString(),
-          'guru': (l['guru'] as Map?)?['nama']?.toString(),
+          'perusahaan': perusahaan?['nama']?.toString(),
+          'bidang': perusahaan?['bidang_usaha']?.toString(),
+          'alamat': perusahaan?['alamat']?.toString(),
+          'guru': guru?['nama']?.toString(),
+          'nip': guru?['nip']?.toString(),
+          'telp_guru': guru?['telp']?.toString(),
         };
       }
       return null;

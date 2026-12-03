@@ -138,7 +138,9 @@ class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
         behavior: SnackBarBehavior.floating,
       ),
     );
-    // Jika berhasil, router otomatis redirect ke /home.
+    if (ok && Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
   }
 
   @override
@@ -153,7 +155,7 @@ class _LengkapiProfilScreenState extends State<LengkapiProfilScreen> {
             style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 17, color: _textDark)),
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
-        automaticallyImplyLeading: false,
+        automaticallyImplyLeading: true,
         actions: [
           IconButton(
             tooltip: 'Keluar',

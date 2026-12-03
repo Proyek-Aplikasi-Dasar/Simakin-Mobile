@@ -2,7 +2,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import '../providers/presensi_provider.dart';
@@ -10,6 +9,7 @@ import '../models/presensi_model.dart';
 import '../services/presensi_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/figma_ui.dart';
+import 'live_camera_screen.dart';
 
 /// PresensiScreen — Screen utama Presensi Harian PKL.
 ///
@@ -145,29 +145,14 @@ class _PresensiScreenState extends State<PresensiScreen> {
     }
   }
 
-  /// Ambil foto selfie dari kamera (di web: ambil/pilih gambar).
+  /// Ambil foto selfie langsung melalui LiveCameraScreen.
   Future<void> _ambilFoto() async {
-    try {
-      final x = await ImagePicker().pickImage(
-        source: ImageSource.camera,
-        preferredCameraDevice: CameraDevice.front,
-        maxWidth: 1080,
-        imageQuality: 70,
-      );
-      if (x == null) return;
-      final bytes = await x.readAsBytes();
-      if (bytes.length > _maxUploadBytes) {
-        _snack('Ukuran foto maksimal 5MB.', error: true);
-        return;
-      }
-      final name = x.name.toLowerCase().endsWith('.png')
-          ? x.name
-          : 'selfie_${DateTime.now().millisecondsSinceEpoch}.jpg';
-      setState(() => _foto = UploadFile(bytes, name));
-      _snack('Foto selfie berhasil diambil ✓');
-    } catch (e) {
-      _snack('Gagal membuka kamera: $e', error: true);
-    }
+    final result = await Navigator.of(context).push<UploadFile>(
+      MaterialPageRoute(builder: (_) => const LiveCameraScreen()),
+    );
+    if (!mounted || result == null) return;
+    setState(() => _foto = result);
+    _snack('Foto selfie berhasil diambil ✓');
   }
 
   /// Pilih surat izin / sakit (pdf, jpg, png maks. 5MB).
@@ -695,7 +680,7 @@ class _PresensiScreenState extends State<PresensiScreen> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Ketuk untuk Ambil Selfie',
+                          'Ketuk untuk Buka Live Camera',
                           style: GoogleFonts.poppins(
                             color: Colors.white,
                             fontWeight: FontWeight.w600,

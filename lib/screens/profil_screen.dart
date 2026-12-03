@@ -3,7 +3,10 @@ import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../providers/auth_provider.dart';
 import '../providers/pengajuan_provider.dart';
+import '../providers/profil_siswa_provider.dart';
 import '../theme/app_theme.dart';
+import 'detail_profil_screens.dart';
+import 'lengkapi_profil_screen.dart';
 
 /// ProfilScreen — Tab Profil dalam MainScreen.
 ///
@@ -117,25 +120,108 @@ class ProfilScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
+
+                  // Banner Lengkapi Profil jika belum dikonfirmasi
+                  Consumer<ProfilSiswaProvider>(
+                    builder: (context, profilProv, _) {
+                      if (!profilProv.perluKonfirmasi) {
+                        return const SizedBox.shrink();
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const LengkapiProfilScreen(),
+                            ),
+                          ),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.warningLight,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: AppColors.warningBorder,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.info_outline_rounded,
+                                  color: AppColors.warning,
+                                  size: 22,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Lengkapi & Konfirmasi Profil',
+                                        style: GoogleFonts.poppins(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13,
+                                          color: AppColors.warning,
+                                        ),
+                                      ),
+                                      Text(
+                                        'Ketuk di sini untuk mengisi data diri, akademik, dan orang tua.',
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 11,
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: AppColors.warning,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
 
                   // Menu items
                   _buildSection('Data Saya', [
                     _buildMenuItem(
                         icon: Icons.person_outline_rounded,
-                        label: 'Data Diri',
-                        subtitle: 'Informasi pribadi',
-                        onTap: () {}),
+                        label: 'Data Pribadi',
+                        subtitle: 'Biodata & informasi akademik',
+                        onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const DetailDataPribadiScreen(),
+                              ),
+                            )),
                     _buildMenuItem(
-                        icon: Icons.school_outlined,
-                        label: 'Data Akademik',
-                        subtitle: 'Kelas & kompetensi keahlian',
-                        onTap: () {}),
+                        icon: Icons.business_outlined,
+                        label: 'Data Perusahaan',
+                        subtitle: 'Mitra DU/DI & guru pembimbing',
+                        onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const DetailDataPerusahaanScreen(),
+                              ),
+                            )),
                     _buildMenuItem(
                         icon: Icons.family_restroom_rounded,
                         label: 'Data Orang Tua',
-                        subtitle: 'Informasi wali',
-                        onTap: () {}),
+                        subtitle: 'Informasi wali terdaftar',
+                        onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const DetailDataOrangTuaScreen(),
+                              ),
+                            )),
                   ]),
                   const SizedBox(height: 16),
 
