@@ -316,15 +316,15 @@ class _PresensiScreenState extends State<PresensiScreen>
       final result = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png'],
-        withData: true,
       );
-      final file = result?.files.firstOrNull;
-      if (file == null || file.bytes == null) return;
-      if (file.size > _maxUploadBytes) {
+      final file = result.firstOrNull;
+      if (file == null) return;
+      final bytes = await file.xFile.readAsBytes();
+      if (bytes.length > _maxUploadBytes) {
         _snack('Ukuran berkas maksimal 5MB.', error: true);
         return;
       }
-      setState(() => _berkas = UploadFile(file.bytes!, file.name));
+      setState(() => _berkas = UploadFile(bytes, file.name));
     } catch (e) {
       _snack('Gagal memilih berkas: $e', error: true);
     }

@@ -179,10 +179,13 @@ class _KartuIdentitas extends StatelessWidget {
             top: 24,
             child: Icon(LucideIcons.idCard, size: 84, color: putih.withValues(alpha: 0.12)),
           ),
-          Padding(
-            padding: const EdgeInsets.all(AppSpace.s16),
-            child: Column(
-              children: [
+          SizedBox(
+            width: double.infinity,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.s16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
                 Container(
                   width: 80,
                   height: 80,
@@ -264,6 +267,7 @@ class _KartuIdentitas extends StatelessWidget {
                 ],
               ],
             ),
+          ),
           ),
         ],
       ),

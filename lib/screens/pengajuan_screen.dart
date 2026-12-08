@@ -443,7 +443,7 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen> with Sing
   // Search & filter state
   final TextEditingController _searchCtrl = TextEditingController();
   String _searchQuery = '';
-  String? _selectedJurusan;
+  String _selectedStatusKuota = 'Semua'; // 'Semua' | 'Tersedia' | 'Penuh'
 
   // Daftar perusahaan dari GET /api/perusahaan (difilter jurusan siswa)
   final MasterService _master = MasterService();
@@ -574,8 +574,12 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen> with Sing
           item.namaPerusahaan.toLowerCase().contains(q) ||
           item.lokasiSingkat.toLowerCase().contains(q) ||
           item.bidangUsaha.toLowerCase().contains(q);
-      final matchesJurusan = _selectedJurusan == null || item.programStudi.contains(_selectedJurusan);
-      return matchesQuery && matchesJurusan;
+      final matchesStatus = switch (_selectedStatusKuota) {
+        'Tersedia' => item.isTersedia,
+        'Penuh' => !item.isTersedia,
+        _ => true,
+      };
+      return matchesQuery && matchesStatus;
     }).toList();
 
     return Column(
@@ -587,6 +591,7 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen> with Sing
               Expanded(
                 child: Container(
                   height: 48,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -603,8 +608,9 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen> with Sing
                       hintStyle: AppText.bodyMd.copyWith(color: AppColors.textTertiary),
                       isDense: true,
                       filled: false,
-                      prefixIconConstraints: const BoxConstraints(minWidth: 40),
+                      prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                       prefixIcon: const Icon(LucideIcons.search, size: 16, color: AppColors.textTertiary),
+                      suffixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                       suffixIcon: _searchQuery.isNotEmpty
                           ? IconButton(
                               icon: const Icon(LucideIcons.x, size: 16, color: AppColors.textTertiary),
@@ -617,12 +623,12 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen> with Sing
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
-                      contentPadding: const EdgeInsets.only(right: AppSpace.s16),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12).copyWith(right: AppSpace.s16),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: AppSpace.s4),
+              const SizedBox(width: AppSpace.s8),
               Material(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -634,15 +640,13 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen> with Sing
                     height: 48,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(AppRadius.lg),
-                      border: _selectedJurusan != null ? Border.all(color: AppColors.brand) : null,
-                      boxShadow: const [
-                        BoxShadow(color: Color(0x0D000000), offset: Offset(0, 1), blurRadius: 1),
-                      ],
+                      border: _selectedStatusKuota != 'Semua' ? Border.all(color: AppColors.brand) : Border.all(color: AppColors.borderStrong),
+                      boxShadow: AppShadow.xs,
                     ),
                     child: Icon(
                       LucideIcons.slidersHorizontal,
                       size: 17,
-                      color: _selectedJurusan != null ? AppColors.brand : AppColors.textSecondary,
+                      color: _selectedStatusKuota != 'Semua' ? AppColors.brand : AppColors.textSecondary,
                     ),
                   ),
                 ),
@@ -665,7 +669,7 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen> with Sing
               ? const _KosongState(
                   icon: LucideIcons.searchX,
                   judul: 'Perusahaan tidak ditemukan',
-                  pesan: 'Coba kata kunci atau filter program studi lain.',
+                  pesan: 'Coba kata kunci atau filter ketersediaan lain.',
                 )
               : ListView.separated(
                   padding: const EdgeInsets.fromLTRB(AppSpace.s16, AppSpace.s8, AppSpace.s16, AppSpace.s24),
@@ -1093,7 +1097,7 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen> with Sing
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Filter Program Keahlian',
+                'Filter Ketersediaan',
                 style: GoogleFonts.poppins(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
@@ -1104,13 +1108,11 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen> with Sing
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: ['Semua', ..._perusahaanList.expand((p) => p.programStudi).toSet()].map((jurusan) {
-                  final isSelected = jurusan == 'Semua'
-                      ? _selectedJurusan == null
-                      : _selectedJurusan == jurusan;
+                children: const ['Semua', 'Tersedia', 'Penuh'].map((status) {
+                  final isSelected = _selectedStatusKuota == status;
                   return ChoiceChip(
                     label: Text(
-                      jurusan,
+                      status,
                       style: GoogleFonts.poppins(
                         fontSize: 12.5,
                         color: isSelected ? Colors.white : const Color(0xFF475569),
@@ -1121,7 +1123,7 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen> with Sing
                     backgroundColor: const Color(0xFFF1F5F9),
                     onSelected: (selected) {
                       setState(() {
-                        _selectedJurusan = (jurusan == 'Semua' || !selected) ? null : jurusan;
+                        _selectedStatusKuota = selected ? status : 'Semua';
                       });
                       Navigator.of(context).pop();
                     },

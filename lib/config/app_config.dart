@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 /// AppConfig — Konfigurasi global aplikasi SimakIn.
 ///
 /// ─── CARA MENJALANKAN BACK-END LARAVEL ──────────────────────────────────────
@@ -26,28 +24,14 @@ import 'package:flutter/foundation.dart';
 class AppConfig {
   AppConfig._();
 
-  // ─── BACKEND PORT ────────────────────────────────────────────────────────────
-  /// Port tempat `php artisan serve` berjalan (default: 8000).
-  /// Kalau port 8000 dipakai proyek lain, jalankan API di port lain lalu:
-  ///   flutter run -d chrome --web-port 5555 --dart-define=API_PORT=8010
-  static const int backendPort = int.fromEnvironment('API_PORT', defaultValue: 8000);
-
-  // ─── PHYSICAL DEVICE IP (Ubah hanya saat testing di HP fisik) ───────────────
-  /// IP komputer yang menjalankan Laravel BE saat pakai HP fisik.
-  /// Contoh: '192.168.1.100' atau '10.0.1.5'
-  /// TIDAK perlu diubah saat run di emulator atau web browser.
-  static const String _physicalDeviceIp = '10.0.2.2';
-
   // ─── BASE URL ───────────────────────────────────────────────────────────────
-  static String get baseUrl {
-    if (kIsWeb) {
-      // Web (Chrome/Edge): Laravel serve di komputer yang sama → localhost
-      return 'http://127.0.0.1:$backendPort/api';
-    }
-    // Android Emulator: 10.0.2.2 adalah alias untuk host machine (localhost)
-    // HP Fisik: ganti _physicalDeviceIp dengan IP komputer
-    return 'http://$_physicalDeviceIp:$backendPort/api';
-  }
+  /// Default mengarah ke backend produksi (https://simakin-api.trpl25.com/api).
+  /// Untuk override lokal saat development, jalankan dengan:
+  ///   flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://simakin-api.trpl25.com/api',
+  );
 
   // ─── TIMEOUTS ───────────────────────────────────────────────────────────────
   static const int connectTimeoutSeconds = 15;

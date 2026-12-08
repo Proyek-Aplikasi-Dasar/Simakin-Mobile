@@ -23,8 +23,11 @@ class PerusahaanModel {
   final String nomorTelepon;
   final String email;
   final String pembimbingIndustri;
+  final int? kuota;
   final String kuotaPkl;
   final String tentangPerusahaan;
+
+  bool get isTersedia => kuota == null || kuota! > 0;
   final String? imageUrl;
 
   /// Koordinat kantor (untuk tombol "Buka Peta & Petunjuk Arah"). Null jika belum diisi admin.
@@ -44,6 +47,7 @@ class PerusahaanModel {
     required this.nomorTelepon,
     required this.email,
     required this.pembimbingIndustri,
+    this.kuota,
     required this.kuotaPkl,
     required this.tentangPerusahaan,
     this.imageUrl,
@@ -62,7 +66,8 @@ class PerusahaanModel {
 
     final nama = str('nama', 'Tanpa Nama');
     final bidang = str('bidang_usaha');
-    final kuota = json['kuota'];
+    final kuotaRaw = json['kuota'];
+    final kuotaVal = kuotaRaw is int ? kuotaRaw : int.tryParse(kuotaRaw?.toString() ?? '');
 
     return PerusahaanModel(
       id: json['id'] as int,
@@ -80,7 +85,8 @@ class PerusahaanModel {
       nomorTelepon: str('telp'),
       email: str('email'),
       pembimbingIndustri: str('pembimbing_industri'),
-      kuotaPkl: kuota == null ? 'Tidak dibatasi' : '$kuota siswa',
+      kuota: kuotaVal,
+      kuotaPkl: kuotaVal == null ? 'Tidak dibatasi' : '$kuotaVal siswa',
       tentangPerusahaan: str('deskripsi', 'Belum ada deskripsi perusahaan.'),
       latitude: double.tryParse(json['latitude']?.toString() ?? ''),
       longitude: double.tryParse(json['longitude']?.toString() ?? ''),

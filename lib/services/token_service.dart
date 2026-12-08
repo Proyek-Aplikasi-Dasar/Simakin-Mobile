@@ -3,9 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// TokenService — Mengelola penyimpanan token JWT secara aman.
 /// Menggunakan FlutterSecureStorage (Keychain iOS, EncryptedSharedPrefs Android).
 class TokenService {
-  static const _androidOptions = AndroidOptions(
-    encryptedSharedPreferences: true,
-  );
+  static const _androidOptions = AndroidOptions();
 
   final _storage = const FlutterSecureStorage(aOptions: _androidOptions);
 
