@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import '../widgets/figma_ui.dart';
 import 'detail_profil_screens.dart';
 import 'lengkapi_profil_screen.dart';
+import 'pengaturan_akun_screen.dart';
 
 /// ProfilScreen — Tab Profile (Figma "13 - Profil", node 458:43930).
 ///
@@ -19,10 +20,6 @@ import 'lengkapi_profil_screen.dart';
 /// dibuat, jadi baris menu menampilkan pesan "segera hadir".
 class ProfilScreen extends StatelessWidget {
   const ProfilScreen({super.key});
-
-  void _segeraHadir(BuildContext context, String fitur) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$fitur segera hadir.')));
-  }
 
   Future<void> _konfirmasiKeluar(BuildContext context) async {
     final ok = await showDialog<bool>(
@@ -128,7 +125,9 @@ class ProfilScreen extends StatelessWidget {
                   bubbleAbu: true,
                   judul: 'Pengaturan Akun',
                   sub: 'Kata sandi & notifikasi',
-                  onTap: () => _segeraHadir(context, 'Pengaturan akun'),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PengaturanAkunScreen()),
+                  ),
                 ),
                 const SizedBox(height: AppSpace.s20),
                 _TombolKeluar(loading: auth.isLoading, onTap: () => _konfirmasiKeluar(context)),
