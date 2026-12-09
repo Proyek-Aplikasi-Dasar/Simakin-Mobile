@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
 
@@ -77,25 +78,25 @@ _ToastData _toastData(ToastType type) {
       return const _ToastData(
         color: AppColors.success,
         bgColor: AppColors.successLight,
-        icon: Icons.check_circle_rounded,
+        icon: LucideIcons.circleCheck,
       );
     case ToastType.error:
       return const _ToastData(
         color: AppColors.error,
         bgColor: AppColors.errorLight,
-        icon: Icons.error_rounded,
+        icon: LucideIcons.circleAlert,
       );
     case ToastType.warning:
       return const _ToastData(
         color: AppColors.warning,
         bgColor: AppColors.warningLight,
-        icon: Icons.warning_amber_rounded,
+        icon: LucideIcons.triangleAlert,
       );
     case ToastType.info:
       return const _ToastData(
         color: AppColors.info,
         bgColor: AppColors.infoLight,
-        icon: Icons.info_rounded,
+        icon: LucideIcons.info,
       );
   }
 }
@@ -146,7 +147,7 @@ class _ToastContent extends StatelessWidget {
           ),
           GestureDetector(
             onTap: () => ScaffoldMessenger.of(context).hideCurrentSnackBar(),
-            child: Icon(Icons.close_rounded, size: 16, color: data.color.withOpacity(0.6)),
+            child: Icon(LucideIcons.x, size: 16, color: data.color.withOpacity(0.6)),
           ),
         ],
       ),

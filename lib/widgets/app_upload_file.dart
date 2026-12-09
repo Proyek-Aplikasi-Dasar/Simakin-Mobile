@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
 
@@ -115,17 +116,17 @@ class _AppUploadFileState extends State<AppUploadFile>
 
   IconData _iconForExtension(String ext) {
     switch (ext.toLowerCase()) {
-      case 'pdf': return Icons.picture_as_pdf_rounded;
+      case 'pdf': return LucideIcons.fileText;
       case 'jpg':
       case 'jpeg':
       case 'png':
       case 'gif':
-        return Icons.image_rounded;
+        return LucideIcons.image;
       case 'doc':
-      case 'docx': return Icons.description_rounded;
+      case 'docx': return LucideIcons.fileText;
       case 'xls':
-      case 'xlsx': return Icons.table_chart_rounded;
-      default: return Icons.insert_drive_file_rounded;
+      case 'xlsx': return LucideIcons.sheet;
+      default: return LucideIcons.file;
     }
   }
 
@@ -216,7 +217,7 @@ class _AppUploadFileState extends State<AppUploadFile>
             padding: const EdgeInsets.only(top: 6),
             child: Row(
               children: [
-                const Icon(Icons.error_outline_rounded,
+                const Icon(LucideIcons.circleAlert,
                     size: 12, color: AppColors.error),
                 const SizedBox(width: 4),
                 Expanded(
@@ -275,7 +276,7 @@ class _AppUploadFileState extends State<AppUploadFile>
             shape: BoxShape.circle,
           ),
           child: const Icon(
-            Icons.cloud_upload_outlined,
+            LucideIcons.cloudUpload,
             size: 32,
             color: AppColors.primary,
           ),
@@ -370,12 +371,12 @@ class _FileItemTile extends StatelessWidget {
             ),
           ),
           if (file.errorMessage == null)
-            const Icon(Icons.check_circle_rounded, size: 18, color: AppColors.success),
+            const Icon(LucideIcons.circleCheck, size: 18, color: AppColors.success),
           if (onRemove != null) ...[
             const SizedBox(width: 8),
             GestureDetector(
               onTap: () => onRemove!(index),
-              child: const Icon(Icons.close_rounded,
+              child: const Icon(LucideIcons.x,
                   size: 18, color: AppColors.textTertiary),
             ),
           ],

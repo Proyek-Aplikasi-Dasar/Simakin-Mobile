@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
+
 import '../models/pengajuan_model.dart';
 import '../models/perusahaan_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/pengajuan_provider.dart';
+import '../providers/profil_siswa_provider.dart';
+import '../services/master_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/figma_ui.dart';
 import 'detail_perusahaan_screen.dart';
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -80,9 +86,7 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
       catatan: _catatanCtrl.text.trim().isEmpty ? null : _catatanCtrl.text.trim(),
     );
 
-    final success = await context
-        .read<PengajuanProvider>()
-        .submitPengajuan(pengajuan);
+    final success = await context.read<PengajuanProvider>().submitPengajuan(pengajuan);
 
     if (success && mounted) {
       setState(() => _isSubmitted = true);
@@ -91,7 +95,7 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(err ?? 'Terjadi kesalahan. Coba lagi.'),
-          backgroundColor: const Color(0xFFDC2626),
+          backgroundColor: const Color(0xFFB91C1C),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ),
@@ -122,7 +126,7 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
+          icon: const Icon(LucideIcons.chevronLeft, size: 18),
           onPressed: () => Navigator.of(context).pop(),
         ),
         bottom: PreferredSize(
@@ -149,7 +153,7 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
                     controller: _namaPerusahaanCtrl,
                     label: 'Nama Perusahaan / Instansi',
                     hint: 'PT Telkom Indonesia (Persero) Tbk',
-                    icon: Icons.apartment_rounded,
+                    icon: LucideIcons.building,
                     required: true,
                   ),
                   const SizedBox(height: 14),
@@ -158,7 +162,7 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
                     controller: _alamatCtrl,
                     label: 'Alamat Lengkap',
                     hint: 'Jl. Mayjen Bambang Soegeng No.1, Magelang',
-                    icon: Icons.location_on_outlined,
+                    icon: LucideIcons.mapPin,
                     maxLines: 3,
                     required: true,
                   ),
@@ -168,7 +172,7 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
                     controller: _bidangUsahaCtrl,
                     label: 'Bidang Usaha / Divisi',
                     hint: 'Telekomunikasi & TI, Software, dll.',
-                    icon: Icons.work_outline_rounded,
+                    icon: LucideIcons.briefcase,
                     required: true,
                   ),
                   const SizedBox(height: 20),
@@ -179,7 +183,7 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
                     controller: _namaKontakCtrl,
                     label: 'Nama PIC / Pembimbing',
                     hint: 'Bpk. Ahmad Fauzi',
-                    icon: Icons.person_outline_rounded,
+                    icon: LucideIcons.user,
                     required: true,
                   ),
                   const SizedBox(height: 14),
@@ -188,7 +192,7 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
                     controller: _noTeleponCtrl,
                     label: 'No. Telepon / WhatsApp',
                     hint: '(0293) 363 100 / 0812-xxxx-xxxx',
-                    icon: Icons.phone_outlined,
+                    icon: LucideIcons.phone,
                     keyboardType: TextInputType.phone,
                     required: true,
                   ),
@@ -200,7 +204,7 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
                     controller: _catatanCtrl,
                     label: 'Catatan',
                     hint: 'Alasan memilih divisi tertentu atau preferensi jadwal...',
-                    icon: Icons.notes_rounded,
+                    icon: LucideIcons.notebookText,
                     maxLines: 3,
                     required: false,
                   ),
@@ -214,25 +218,17 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                             )
-                          : const Icon(Icons.send_rounded, size: 20),
+                          : const Icon(LucideIcons.send, size: 20),
                       label: Text(
                         isSubmitting ? 'Mengirim...' : 'Kirim Pengajuan PKL',
-                        style: GoogleFonts.poppins(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: GoogleFonts.poppins(fontSize: 15, fontWeight: FontWeight.w600),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF2563EB),
                         foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         elevation: 0,
                       ),
                     ),
@@ -252,7 +248,7 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF1E40AF), Color(0xFF2563EB)],
+          colors: [Color(0xFF1D4ED8), Color(0xFF2563EB)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -273,7 +269,7 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
               color: Colors.white.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.assignment_outlined, color: Colors.white, size: 26),
+            child: const Icon(LucideIcons.clipboardList, color: Colors.white, size: 26),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -282,19 +278,12 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
               children: [
                 Text(
                   'Halo, $userName!',
-                  style: GoogleFonts.poppins(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
+                  style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   'Pastikan data tempat PKL telah sesuai sebelum dikirim untuk proses verifikasi.',
-                  style: GoogleFonts.poppins(
-                    color: Colors.white70,
-                    fontSize: 11.5,
-                  ),
+                  style: GoogleFonts.poppins(color: Colors.white70, fontSize: 11.5),
                 ),
               ],
             ),
@@ -307,11 +296,7 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
   Widget _buildSectionTitle(String title) {
     return Text(
       title,
-      style: GoogleFonts.poppins(
-        fontSize: 13,
-        fontWeight: FontWeight.w700,
-        color: const Color(0xFF2563EB),
-      ),
+      style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF2563EB)),
     );
   }
 
@@ -377,10 +362,10 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
                   width: 80,
                   height: 80,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFDCFCE7),
+                    color: const Color(0xFFECFDF5),
                     borderRadius: BorderRadius.circular(40),
                   ),
-                  child: const Icon(Icons.check_circle_rounded, size: 48, color: Color(0xFF16A34A)),
+                  child: const Icon(LucideIcons.circleCheck, size: 48, color: Color(0xFF047857)),
                 ),
                 const SizedBox(height: 20),
                 Text(
@@ -395,11 +380,7 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
                 Text(
                   'Pengajuan tempat PKL kamu sudah diterima sistem dan akan segera diverifikasi oleh Koordinator PKL.',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    color: const Color(0xFF64748B),
-                    height: 1.5,
-                  ),
+                  style: GoogleFonts.poppins(fontSize: 13, color: const Color(0xFF64748B), height: 1.5),
                 ),
                 const SizedBox(height: 32),
                 SizedBox(
@@ -411,7 +392,7 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
                         MaterialPageRoute(builder: (_) => const StatusPengajuanScreen(initialTabIndex: 1)),
                       );
                     },
-                    icon: const Icon(Icons.assignment_turned_in_rounded, size: 18),
+                    icon: const Icon(LucideIcons.clipboardCheck, size: 18),
                     label: Text(
                       'Lihat Status Pengajuan',
                       style: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14),
@@ -429,10 +410,7 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
                   onPressed: () => Navigator.of(context).pop(),
                   child: Text(
                     'Kembali ke Beranda',
-                    style: GoogleFonts.poppins(
-                      color: const Color(0xFF2563EB),
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: GoogleFonts.poppins(color: const Color(0xFF2563EB), fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -453,38 +431,53 @@ class _PengajuanScreenState extends State<PengajuanScreen> {
 /// 2. Status Pengajuan (3 Kondisi: Menunggu, Diterima, Tidak Diterima)
 class StatusPengajuanScreen extends StatefulWidget {
   final int initialTabIndex;
-  const StatusPengajuanScreen({
-    super.key,
-    this.initialTabIndex = 0,
-  });
+  const StatusPengajuanScreen({super.key, this.initialTabIndex = 0});
 
   @override
   State<StatusPengajuanScreen> createState() => _StatusPengajuanScreenState();
 }
 
-class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
-    with SingleTickerProviderStateMixin {
+class _StatusPengajuanScreenState extends State<StatusPengajuanScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
   // Search & filter state
   final TextEditingController _searchCtrl = TextEditingController();
   String _searchQuery = '';
-  String? _selectedJurusan;
+  String _selectedStatusKuota = 'Semua'; // 'Semua' | 'Tersedia' | 'Penuh'
+
+  // Daftar perusahaan dari GET /api/perusahaan (difilter jurusan siswa)
+  final MasterService _master = MasterService();
+  List<PerusahaanModel> _perusahaanList = [];
+  bool _loadingPerusahaan = true;
+  String? _perusahaanError;
+
+  Future<void> _loadPerusahaan() async {
+    setState(() {
+      _loadingPerusahaan = true;
+      _perusahaanError = null;
+    });
+    try {
+      final jurusanId = context.read<ProfilSiswaProvider>().profil?.jurusan?.id;
+      final list = await _master.getPerusahaan(jurusanId: jurusanId);
+      if (mounted) setState(() => _perusahaanList = list);
+    } catch (e) {
+      if (mounted) setState(() => _perusahaanError = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _loadingPerusahaan = false);
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(
-      length: 2,
-      vsync: this,
-      initialIndex: widget.initialTabIndex,
-    );
+    _tabController = TabController(length: 2, vsync: this, initialIndex: widget.initialTabIndex);
     _tabController.addListener(() {
       if (mounted) setState(() {});
     });
     // Load pengajuan melalui provider
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<PengajuanProvider>().loadPengajuan();
+      _loadPerusahaan();
     });
   }
 
@@ -495,59 +488,20 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
     super.dispose();
   }
 
-  void _loadData() {
-    context.read<PengajuanProvider>().refresh();
-  }
 
   @override
   Widget build(BuildContext context) {
     final isDaftarTempat = _tabController.index == 0;
-    final appBarTitle = isDaftarTempat ? 'Daftar Perusahaan' : 'Status Pengajuan';
-
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        title: Text(
-          appBarTitle,
-          style: GoogleFonts.poppins(
-            fontWeight: FontWeight.bold,
-            fontSize: 17,
-            color: const Color(0xFF1E293B),
-          ),
-        ),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF1E293B),
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded, size: 20),
-            onPressed: _loadData,
-            tooltip: 'Refresh',
-          ),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: const Color(0xFFE2E8F0)),
-        ),
-      ),
+      backgroundColor: AppColors.canvas,
+      appBar: PageAppBar(title: isDaftarTempat ? 'Daftar Perusahaan' : 'Status Pengajuan'),
       body: Column(
         children: [
-          // ─── Segmented Switcher Header ─────────────────────────────────────
           _buildSegmentedTabBar(),
-
-          // ─── Tab Content ───────────────────────────────────────────────────
           Expanded(
             child: TabBarView(
               controller: _tabController,
-              children: [
-                _buildDaftarPerusahaanTab(),
-                _buildStatusPengajuanTabWrapper(),
-              ],
+              children: [_buildDaftarPerusahaanTab(), _buildStatusPengajuanTabWrapper()],
             ),
           ),
         ],
@@ -555,22 +509,21 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
     );
   }
 
-  // ─── Segmented Tab Switcher (Capsule Pill Design) ───────────────────────────
+  // ─── Siswa/Segmented Tabs (Figma 458:41254) ────────────────────────────────
   Widget _buildSegmentedTabBar() {
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpace.s16, AppSpace.s12, AppSpace.s16, AppSpace.s8),
       child: Container(
-        padding: const EdgeInsets.all(4),
+        padding: const EdgeInsets.all(AppSpace.s4),
         decoration: BoxDecoration(
-          color: const Color(0xFFE2E8F0),
-          borderRadius: BorderRadius.circular(10),
+          color: AppColors.surfaceMuted,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
         child: Row(
           children: [
-            Expanded(child: _buildSegmentItem('Daftar Tempat', 0, Icons.apartment_rounded)),
-            const SizedBox(width: 4),
-            Expanded(child: _buildSegmentItem('Status Pengajuan', 1, Icons.assignment_turned_in_rounded)),
+            Expanded(child: _buildSegmentItem('Daftar Tempat', 0, LucideIcons.building2)),
+            const SizedBox(width: AppSpace.s4),
+            Expanded(child: _buildSegmentItem('Status Pengajuan', 1, LucideIcons.clipboardClock)),
           ],
         ),
       ),
@@ -579,30 +532,30 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
 
   Widget _buildSegmentItem(String label, int index, IconData icon) {
     final isSelected = _tabController.index == index;
+    final fg = isSelected ? AppColors.textOnBrand : AppColors.textSecondary;
     return GestureDetector(
       onTap: () => setState(() => _tabController.animateTo(index)),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF2563EB) : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
+          color: isSelected ? AppColors.brand : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          boxShadow: isSelected
+              ? const [BoxShadow(color: Color(0x0D000000), offset: Offset(0, 1), blurRadius: 1)]
+              : null,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 15,
-              color: isSelected ? Colors.white : const Color(0xFF64748B),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: GoogleFonts.poppins(
-                fontSize: 12.5,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected ? Colors.white : const Color(0xFF64748B),
+            Icon(icon, size: 15, color: fg),
+            const SizedBox(width: AppSpace.s6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.labelMdMedium.copyWith(color: fg),
               ),
             ),
           ],
@@ -611,54 +564,56 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
     );
   }
 
-  // ═══════════════════════════════════════════════════════════════════════════
-  // TAB 1: DAFTAR PERUSAHAAN
-  // ═══════════════════════════════════════════════════════════════════════════
+  // ═══ TAB 1: DAFTAR PERUSAHAAN (Figma 02) ═══════════════════════════════════
 
   Widget _buildDaftarPerusahaanTab() {
-    final filteredList = PerusahaanModel.dummyList.where((item) {
-      final matchesQuery = _searchQuery.isEmpty ||
-          item.namaPerusahaan.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          item.lokasiSingkat.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          item.bidangUsaha.toLowerCase().contains(_searchQuery.toLowerCase());
-      final matchesJurusan = _selectedJurusan == null ||
-          item.programStudi.contains(_selectedJurusan);
-      return matchesQuery && matchesJurusan;
+    final q = _searchQuery.toLowerCase();
+    final filteredList = _perusahaanList.where((item) {
+      final matchesQuery =
+          q.isEmpty ||
+          item.namaPerusahaan.toLowerCase().contains(q) ||
+          item.lokasiSingkat.toLowerCase().contains(q) ||
+          item.bidangUsaha.toLowerCase().contains(q);
+      final matchesStatus = switch (_selectedStatusKuota) {
+        'Tersedia' => item.isTersedia,
+        'Penuh' => !item.isTersedia,
+        _ => true,
+      };
+      return matchesQuery && matchesStatus;
     }).toList();
 
     return Column(
       children: [
-        // ─── Search and Filter Bar ───────────────────────────────────────────
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          padding: const EdgeInsets.fromLTRB(AppSpace.s16, 0, AppSpace.s16, AppSpace.s8),
           child: Row(
             children: [
               Expanded(
                 child: Container(
-                  height: 46,
+                  height: 48,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    border: Border.all(color: AppColors.borderStrong),
+                    boxShadow: AppShadow.xs,
                   ),
                   child: TextField(
                     controller: _searchCtrl,
                     onChanged: (val) => setState(() => _searchQuery = val),
-                    style: GoogleFonts.poppins(fontSize: 13),
+                    style: AppText.bodyMd,
+                    textAlignVertical: TextAlignVertical.center,
                     decoration: InputDecoration(
                       hintText: 'Cari tempat PKL / nama mitra...',
-                      hintStyle: GoogleFonts.poppins(
-                        color: const Color(0xFF94A3B8),
-                        fontSize: 12.5,
-                      ),
-                      prefixIcon: const Icon(
-                        Icons.search_rounded,
-                        color: Color(0xFF64748B),
-                        size: 20,
-                      ),
+                      hintStyle: AppText.bodyMd.copyWith(color: AppColors.textTertiary),
+                      isDense: true,
+                      filled: false,
+                      prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                      prefixIcon: const Icon(LucideIcons.search, size: 16, color: AppColors.textTertiary),
+                      suffixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                       suffixIcon: _searchQuery.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.clear_rounded, size: 16),
+                              icon: const Icon(LucideIcons.x, size: 16, color: AppColors.textTertiary),
                               onPressed: () {
                                 _searchCtrl.clear();
                                 setState(() => _searchQuery = '');
@@ -666,59 +621,61 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
                             )
                           : null,
                       border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12).copyWith(right: AppSpace.s16),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
-              Container(
-                height: 46,
-                width: 46,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: _selectedJurusan != null
-                        ? const Color(0xFF2563EB)
-                        : const Color(0xFFE2E8F0),
+              const SizedBox(width: AppSpace.s8),
+              Material(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.lg),
+                child: InkWell(
+                  onTap: _showFilterDialog,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      border: _selectedStatusKuota != 'Semua' ? Border.all(color: AppColors.brand) : Border.all(color: AppColors.borderStrong),
+                      boxShadow: AppShadow.xs,
+                    ),
+                    child: Icon(
+                      LucideIcons.slidersHorizontal,
+                      size: 17,
+                      color: _selectedStatusKuota != 'Semua' ? AppColors.brand : AppColors.textSecondary,
+                    ),
                   ),
-                ),
-                child: IconButton(
-                  icon: Icon(
-                    Icons.tune_rounded,
-                    color: _selectedJurusan != null
-                        ? const Color(0xFF2563EB)
-                        : const Color(0xFF64748B),
-                    size: 20,
-                  ),
-                  onPressed: _showFilterDialog,
                 ),
               ),
             ],
           ),
         ),
-
-        // ─── List of Company Cards ───────────────────────────────────────────
         Expanded(
-          child: filteredList.isEmpty
-              ? Center(
-                  child: Text(
-                    'Perusahaan tidak ditemukan',
-                    style: GoogleFonts.poppins(
-                      color: const Color(0xFF64748B),
-                      fontSize: 13,
-                    ),
-                  ),
+          child: _loadingPerusahaan
+              ? const Center(child: CircularProgressIndicator(color: AppColors.brand))
+              : _perusahaanError != null
+              ? _KosongState(
+                  icon: LucideIcons.circleAlert,
+                  judul: 'Gagal memuat daftar',
+                  pesan: _perusahaanError!,
+                  tombol: 'Coba lagi',
+                  onTombol: _loadPerusahaan,
+                )
+              : filteredList.isEmpty
+              ? const _KosongState(
+                  icon: LucideIcons.searchX,
+                  judul: 'Perusahaan tidak ditemukan',
+                  pesan: 'Coba kata kunci atau filter ketersediaan lain.',
                 )
               : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                  padding: const EdgeInsets.fromLTRB(AppSpace.s16, AppSpace.s8, AppSpace.s16, AppSpace.s24),
                   itemCount: filteredList.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final item = filteredList[index];
-                    return _buildCompanyCard(item);
-                  },
+                  separatorBuilder: (_, _) => const SizedBox(height: AppSpace.s8),
+                  itemBuilder: (context, index) => _buildCompanyCard(filteredList[index]),
                 ),
         ),
       ],
@@ -726,138 +683,404 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
   }
 
   Widget _buildCompanyCard(PerusahaanModel item) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => DetailPerusahaanScreen(perusahaan: item),
+    final prodi = item.programStudi.isEmpty ? '-' : item.programStudi.join(', ');
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppRadius.xl),
+      shadowColor: const Color(0x0D000000),
+      elevation: 1,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        onTap: () =>
+            Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => DetailPerusahaanScreen(perusahaan: item))),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.s16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: AppColors.brandSubtle,
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                    ),
+                    child: const Icon(LucideIcons.building, size: 24, color: AppColors.brand),
+                  ),
+                  const SizedBox(width: AppSpace.s12),
+                  Expanded(child: Text(item.namaPerusahaan, style: AppText.titleMd)),
+                ],
               ),
-            );
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.apartment_rounded,
-                        color: Color(0xFF2563EB),
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.namaPerusahaan,
-                            style: GoogleFonts.poppins(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF1E293B),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.location_on_outlined,
-                                size: 14,
-                                color: Color(0xFF64748B),
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  item.lokasiSingkat,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 11.5,
-                                    color: const Color(0xFF64748B),
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.school_outlined,
-                                size: 14,
-                                color: Color(0xFF64748B),
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  'Program Studi: ${item.programStudi.join(', ')}',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 11.5,
-                                    color: const Color(0xFF64748B),
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerRight,
+              const SizedBox(height: AppSpace.s12),
+              _infoBaris(LucideIcons.mapPin, item.lokasiSingkat),
+              const SizedBox(height: AppSpace.s6),
+              _infoBaris(LucideIcons.graduationCap, 'Program Studi: $prodi'),
+              const SizedBox(height: AppSpace.s12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: AppSpace.s8),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         'Lihat Detail',
-                        style: GoogleFonts.poppins(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFF2563EB),
-                        ),
+                        style: AppText.captionSemibold.copyWith(color: AppColors.brandHover),
                       ),
-                      const SizedBox(width: 4),
-                      const Icon(
-                        Icons.arrow_forward_rounded,
-                        size: 14,
-                        color: Color(0xFF2563EB),
-                      ),
+                      const SizedBox(width: AppSpace.s4),
+                      const Icon(LucideIcons.arrowRight, size: 11, color: AppColors.brandHover),
                     ],
                   ),
                 ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _infoBaris(IconData icon, String text) => Row(
+    children: [
+      Icon(icon, size: 14, color: AppColors.textSecondary),
+      const SizedBox(width: AppSpace.s6),
+      Expanded(
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppText.labelMd.copyWith(color: AppColors.textSecondary),
+        ),
+      ),
+    ],
+  );
+
+  // ═══ TAB 2: STATUS PENGAJUAN (Figma 04, 05A, 05B) ══════════════════════════
+
+  Widget _buildStatusPengajuanTabWrapper() {
+    return Consumer<PengajuanProvider>(
+      builder: (context, pengajuanProvider, _) {
+        if (pengajuanProvider.isLoading) {
+          return const Center(child: CircularProgressIndicator(color: AppColors.brand));
+        }
+        final list = pengajuanProvider.pengajuanList;
+        return RefreshIndicator(
+          onRefresh: () => context.read<PengajuanProvider>().refresh(),
+          color: AppColors.brand,
+          child: list.isEmpty ? _buildEmptyStatusView() : _buildStatusPengajuanContent(list.first),
+        );
+      },
+    );
+  }
+
+  /// State belum mengajukan — mengikuti pola state kosong Figma (27B).
+  Widget _buildEmptyStatusView() {
+    return LayoutBuilder(
+      builder: (context, c) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: c.maxHeight),
+          child: _KosongState(
+            icon: LucideIcons.clipboardList,
+            judul: 'Belum Ada Pengajuan',
+            pesan: 'Status pengajuan PKL akan tampil di sini setelah kamu mengirim permohonan tempat PKL.',
+            tombol: 'Pilih Tempat PKL Sekarang',
+            tombolIcon: LucideIcons.building2,
+            onTombol: () => setState(() => _tabController.animateTo(0)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusPengajuanContent(PengajuanModel p) {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(AppSpace.s16, AppSpace.s8, AppSpace.s16, AppSpace.s24),
+      children: [
+        _buildKondisiPengajuanCard(p),
+        const SizedBox(height: AppSpace.s16),
+        _buildTahapanVerifikasiCard(p),
+        const SizedBox(height: AppSpace.s16),
+        _buildDataPermohonanCard(p),
+        if (p.isRejected) ...[const SizedBox(height: AppSpace.s16), _buildPilihTempatLainButton()],
+      ],
+    );
+  }
+
+  BoxDecoration get _kartu => BoxDecoration(
+    color: AppColors.surface,
+    borderRadius: BorderRadius.circular(AppRadius.xl),
+    boxShadow: const [BoxShadow(color: Color(0x0D000000), offset: Offset(0, 1), blurRadius: 1)],
+  );
+
+  // ─── Kartu utama: perusahaan + Kondisi Pengajuan + catatan koordinator ────
+  Widget _buildKondisiPengajuanCard(PengajuanModel p) {
+    final (Color chipBg, Color chipBorder, Color chipFg, IconData chipIcon, String chipText) = p.isApproved
+        ? (
+            AppColors.successLight,
+            AppColors.successBorder,
+            AppColors.success,
+            LucideIcons.circleCheck,
+            'Diterima',
+          )
+        : p.isRejected
+        ? (
+            AppColors.errorLight,
+            AppColors.errorBorder,
+            AppColors.error,
+            LucideIcons.circleX,
+            'Tidak Diterima',
+          )
+        : (
+            AppColors.warningLight,
+            AppColors.warningStrongBorder,
+            AppColors.warning,
+            LucideIcons.hourglass,
+            'Menunggu Verifikasi',
+          );
+    final desc = p.isApproved
+        ? 'Selamat! Permohonan PKL Anda di ${p.namaPerusahaan} telah disetujui. Silakan mulai PKL sesuai jadwal.'
+        : p.isRejected
+        ? 'Pengajuan Anda belum dapat diterima oleh ${p.namaPerusahaan}.'
+        : 'Pengajuan Anda sedang ditinjau secara berkala oleh Koordinator PKL SMKN 1 Magelang dan pihak DU/DI ${p.namaPerusahaan}.';
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.s16),
+      decoration: _kartu,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppColors.brandMuted,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                ),
+                child: const Icon(LucideIcons.building, size: 24, color: AppColors.brand),
+              ),
+              const SizedBox(width: AppSpace.s12),
+              Expanded(child: Text(p.namaPerusahaan, style: AppText.titleMd)),
+            ],
+          ),
+          const SizedBox(height: AppSpace.s16),
+          Container(
+            padding: const EdgeInsets.all(AppSpace.s12),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSubtle,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Kondisi Pengajuan:',
+                        style: AppText.labelMdSemibold.copyWith(color: AppColors.textSlate800),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s10, vertical: AppSpace.s4),
+                      decoration: BoxDecoration(
+                        color: chipBg,
+                        border: Border.all(color: chipBorder),
+                        borderRadius: BorderRadius.circular(AppRadius.full),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(chipIcon, size: 12, color: chipFg),
+                          const SizedBox(width: AppSpace.s4),
+                          Text(chipText, style: AppText.captionSemibold.copyWith(color: chipFg)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.s8),
+                Text(desc, style: AppText.bodySm.copyWith(color: AppColors.textSlate800)),
               ],
             ),
           ),
+          if (p.isApproved || p.isRejected) ...[
+            const SizedBox(height: AppSpace.s12),
+            _buildCatatanKoordinator(p),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCatatanKoordinator(PengajuanModel p) {
+    final ok = p.isApproved;
+    final teks = ok
+        ? ((p.catatan ?? '').isNotEmpty
+              ? p.catatan!
+              : 'Pengajuan kamu disetujui. Hubungi Koordinator PKL untuk surat tugas dan arahan awal.')
+        : ((p.alasanPenolakan ?? '').isNotEmpty
+              ? p.alasanPenolakan!
+              : 'Kuota penerimaan di ${p.namaPerusahaan} sudah penuh. Silakan pilih tempat PKL lain.');
+    final fg = ok ? AppColors.success : AppColors.error;
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.s12),
+      decoration: BoxDecoration(
+        color: ok ? AppColors.successLight : AppColors.errorLight,
+        border: Border.all(color: ok ? AppColors.successBorder : AppColors.errorBorder),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(LucideIcons.info, size: 16, color: fg),
+          const SizedBox(width: AppSpace.s8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Catatan Koordinator:', style: AppText.labelMdSemibold.copyWith(color: fg)),
+                const SizedBox(height: AppSpace.s2),
+                Text(teks, style: AppText.bodySm.copyWith(color: fg)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Timeline "Tahapan Verifikasi" ────────────────────────────────────────
+  Widget _buildTahapanVerifikasiCard(PengajuanModel p) {
+    final tanggal = (p.createdAt ?? '').isEmpty ? 'Telah dikirim' : p.createdAt!;
+    final steps = <_LangkahData>[
+      _LangkahData(
+        judul: 'Pengajuan Tempat PKL',
+        sub: 'Pengajuan tempat PKL berhasil dikirim.',
+        info: tanggal,
+        status: 'Selesai',
+        tipe: _TipeLangkah.selesai,
+      ),
+      if (p.isPending)
+        const _LangkahData(
+          judul: 'Verifikasi & Peninjauan',
+          sub: 'Validasi oleh Koordinator PKL dan DU/DI.',
+          info: 'Sedang diproses oleh Koordinator & DU/DI',
+          status: 'Sedang Berjalan',
+          tipe: _TipeLangkah.berjalan,
+        )
+      else
+        _LangkahData(
+          judul: 'Verifikasi',
+          sub: p.isApproved
+              ? 'Disetujui oleh Koordinator PKL SMKN 1 Magelang & DU/DI ${p.namaPerusahaan}.'
+              : 'Telah ditinjau oleh Koordinator PKL & DU/DI ${p.namaPerusahaan}.',
+          status: 'Selesai',
+          tipe: _TipeLangkah.selesai,
         ),
+      if (p.isPending)
+        const _LangkahData(
+          judul: 'Hasil Keputusan',
+          sub: 'Penetapan status penerimaan oleh Koordinator PKL.',
+          status: 'Menunggu',
+          tipe: _TipeLangkah.menunggu,
+        )
+      else if (p.isApproved)
+        const _LangkahData(
+          judul: 'Hasil Keputusan',
+          sub: 'Selamat! Permohonan PKL Anda resmi diterima. Penempatan telah ditetapkan.',
+          status: 'Diterima',
+          tipe: _TipeLangkah.selesai,
+        )
+      else
+        _LangkahData(
+          judul: 'Hasil Keputusan',
+          sub: (p.alasanPenolakan ?? '').isNotEmpty
+              ? p.alasanPenolakan!
+              : 'Pengajuan tidak diterima pada periode ini.',
+          status: 'Tidak Diterima',
+          tipe: _TipeLangkah.ditolak,
+        ),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.s16),
+      decoration: _kartu,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Tahapan Verifikasi',
+            style: AppText.titleMd.copyWith(color: AppColors.textSlate950, letterSpacing: 0),
+          ),
+          const SizedBox(height: AppSpace.s16),
+          for (var i = 0; i < steps.length; i++)
+            _LangkahTimeline(data: steps[i], terakhir: i == steps.length - 1),
+        ],
+      ),
+    );
+  }
+
+  // ─── Data Permohonan PKL ──────────────────────────────────────────────────
+  Widget _buildDataPermohonanCard(PengajuanModel p) {
+    final guru = context.watch<ProfilSiswaProvider>().lokasiAktif?['guru'];
+    final periode = (p.tanggalMulai ?? '').isNotEmpty
+        ? '${p.tanggalMulai} – ${p.tanggalSelesai ?? '-'}'
+        : '-';
+    final rows = [
+      ('Mitra Industri (DU/DI)', p.namaPerusahaan),
+      ('Periode Pelaksanaan', periode),
+      ('Guru Pembimbing', (guru ?? '').isNotEmpty ? guru! : 'Belum ditentukan'),
+    ];
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.s16),
+      decoration: _kartu,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Data Permohonan PKL', style: AppText.titleMd.copyWith(letterSpacing: 0)),
+          const SizedBox(height: AppSpace.s12),
+          for (final r in rows)
+            Container(
+              padding: const EdgeInsets.only(top: AppSpace.s8, bottom: 9),
+              margin: const EdgeInsets.only(bottom: AppSpace.s12),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: AppColors.border)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(r.$1, style: AppText.labelMd.copyWith(color: AppColors.textSecondary)),
+                  const SizedBox(width: AppSpace.s12),
+                  Expanded(
+                    child: Text(r.$2, textAlign: TextAlign.right, style: AppText.labelMdMedium),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPilihTempatLainButton() {
+    return ElevatedButton(
+      onPressed: () => setState(() => _tabController.animateTo(0)),
+      style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(LucideIcons.building2, size: 18, color: AppColors.textOnBrand),
+          const SizedBox(width: AppSpace.s8),
+          Text('Pilih Tempat PKL Lain', style: AppText.bodyMdSemibold.copyWith(color: AppColors.textOnBrand)),
+        ],
       ),
     );
   }
@@ -865,9 +1088,7 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
   void _showFilterDialog() {
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (context) {
         return Container(
           padding: const EdgeInsets.all(20),
@@ -876,7 +1097,7 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Filter Program Keahlian',
+                'Filter Ketersediaan',
                 style: GoogleFonts.poppins(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
@@ -887,13 +1108,11 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: ['Semua', 'RPL', 'TKJ', 'DKV'].map((jurusan) {
-                  final isSelected = jurusan == 'Semua'
-                      ? _selectedJurusan == null
-                      : _selectedJurusan == jurusan;
+                children: const ['Semua', 'Tersedia', 'Penuh'].map((status) {
+                  final isSelected = _selectedStatusKuota == status;
                   return ChoiceChip(
                     label: Text(
-                      jurusan,
+                      status,
                       style: GoogleFonts.poppins(
                         fontSize: 12.5,
                         color: isSelected ? Colors.white : const Color(0xFF475569),
@@ -904,7 +1123,7 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
                     backgroundColor: const Color(0xFFF1F5F9),
                     onSelected: (selected) {
                       setState(() {
-                        _selectedJurusan = (jurusan == 'Semua' || !selected) ? null : jurusan;
+                        _selectedStatusKuota = selected ? status : 'Semua';
                       });
                       Navigator.of(context).pop();
                     },
@@ -922,547 +1141,82 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
   // ═══════════════════════════════════════════════════════════════════════════
   // TAB 2: STATUS PENGAJUAN (3 STATES: Menunggu, Diterima, Tidak Diterima)
   // ═══════════════════════════════════════════════════════════════════════════
+}
 
-  Widget _buildStatusPengajuanTabWrapper() {
-    return Consumer<PengajuanProvider>(
-      builder: (context, pengajuanProvider, _) {
-        if (pengajuanProvider.isLoading) {
-          return const Center(
-            child: CircularProgressIndicator(color: Color(0xFF2563EB)),
-          );
-        }
+enum _TipeLangkah { selesai, berjalan, menunggu, ditolak }
 
-        final list = pengajuanProvider.pengajuanList;
-        if (list.isEmpty) {
-          return _buildEmptyStatusView();
-        }
+class _LangkahData {
+  final String judul;
+  final String sub;
+  final String? info;
+  final String status;
+  final _TipeLangkah tipe;
+  const _LangkahData({
+    required this.judul,
+    required this.sub,
+    this.info,
+    required this.status,
+    required this.tipe,
+  });
+}
 
-        final p = list.first;
-        return RefreshIndicator(
-          onRefresh: () => context.read<PengajuanProvider>().refresh(),
-          color: const Color(0xFF2563EB),
-          child: _buildStatusPengajuanContent(p),
-        );
-      },
-    );
-  }
+/// Satu langkah timeline "Tahapan Verifikasi" (Figma 458:41169).
+class _LangkahTimeline extends StatelessWidget {
+  final _LangkahData data;
+  final bool terakhir;
+  const _LangkahTimeline({required this.data, required this.terakhir});
 
-  /// Tampilan kosong jika siswa belum pernah mengajukan tempat PKL
-  Widget _buildEmptyStatusView() {
-    return RefreshIndicator(
-      onRefresh: () => context.read<PengajuanProvider>().refresh(),
-      color: const Color(0xFF2563EB),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 88,
-                        height: 88,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: const Color(0xFFDBEAFE),
-                            width: 2,
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.assignment_late_outlined,
-                          size: 44,
-                          color: Color(0xFF2563EB),
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                      Text(
-                        'Belum Ada Pengajuan',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.poppins(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF1E293B),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Status pengajuan PKL akan ditampilkan di sini setelah kamu mengirimkan permohonan pengajuan tempat PKL.',
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.poppins(
-                          fontSize: 13,
-                          color: const Color(0xFF64748B),
-                          height: 1.5,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        height: 44,
-                        child: ElevatedButton.icon(
-                          onPressed: () {
-                            setState(() => _tabController.animateTo(0));
-                          },
-                          icon: const Icon(Icons.apartment_rounded, size: 18),
-                          label: Text(
-                            'Pilih Tempat PKL Sekarang',
-                            style: GoogleFonts.poppins(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13.5,
-                            ),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF2563EB),
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
+  @override
+  Widget build(BuildContext context) {
+    final (Color bg, Color fg, IconData icon, Color statusColor) = switch (data.tipe) {
+      _TipeLangkah.selesai => (
+        AppColors.successSolid,
+        AppColors.textOnBrand,
+        LucideIcons.check,
+        AppColors.success,
       ),
-    );
-  }
-
-  Widget _buildStatusPengajuanContent(PengajuanModel p) {
-    final isDisetujui = p.status == 'disetujui' || p.status == 'approved';
-    final isDitolak = p.status == 'ditolak' || p.status == 'rejected';
-
-    return SingleChildScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // ─── Card 1: Header Perusahaan & Kondisi Pengajuan ───────────────────
-          _buildKondisiPengajuanCard(p),
-          const SizedBox(height: 14),
-
-          // ─── Card 2: Catatan Koordinator (Jika Diterima / Ditolak) ────────────
-          if (isDisetujui || isDitolak) ...[
-            _buildCatatanKoordinatorCard(p),
-            const SizedBox(height: 14),
-          ],
-
-          // ─── Card 3: Tahapan Verifikasi Stepper ──────────────────────────────
-          _buildTahapanVerifikasiCard(p),
-          const SizedBox(height: 14),
-
-          // ─── Card 4: Data Permohonan PKL ────────────────────────────────────
-          _buildDataPermohonanCard(p),
-          const SizedBox(height: 16),
-
-          // ─── Bottom Button (Jika Tidak Diterima) ─────────────────────────────
-          if (isDitolak) ...[
-            _buildPilihTempatLainButton(),
-            const SizedBox(height: 16),
-          ],
-        ],
+      _TipeLangkah.berjalan => (
+        AppColors.warningLight,
+        AppColors.warning,
+        LucideIcons.hourglass,
+        AppColors.warning,
       ),
-    );
-  }
-
-  // ─── Card 1: Kondisi Pengajuan ─────────────────────────────────────────────
-  Widget _buildKondisiPengajuanCard(PengajuanModel p) {
-    Color badgeBg;
-    Color badgeTextColor;
-    String badgeText;
-    IconData badgeIcon;
-    String descText;
-
-    final isDisetujui = p.status == 'disetujui' || p.status == 'approved';
-    final isDitolak = p.status == 'ditolak' || p.status == 'rejected';
-
-    if (isDisetujui) {
-      badgeBg = const Color(0xFFDCFCE7);
-      badgeTextColor = const Color(0xFF16A34A);
-      badgeText = 'Diterima';
-      badgeIcon = Icons.check_circle_outline_rounded;
-      descText =
-          'Selamat! Permohonan PKL Anda di ${p.namaPerusahaan} telah disetujui. Silakan mulai PKL sesuai jadwal yang ditentukan.';
-    } else if (isDitolak) {
-      badgeBg = const Color(0xFFFEE2E2);
-      badgeTextColor = const Color(0xFFDC2626);
-      badgeText = 'Tidak Diterima';
-      badgeIcon = Icons.cancel_outlined;
-      descText = p.alasanPenolakan != null && p.alasanPenolakan!.isNotEmpty
-          ? p.alasanPenolakan!
-          : 'Pengajuan tempat PKL di ${p.namaPerusahaan} belum dapat diterima.';
-    } else {
-      badgeBg = const Color(0xFFFEF3C7);
-      badgeTextColor = const Color(0xFFD97706);
-      badgeText = 'Menunggu Verifikasi';
-      badgeIcon = Icons.hourglass_empty_rounded;
-      descText =
-          'Pengajuan Anda di ${p.namaPerusahaan} sedang ditinjau oleh Koordinator PKL SMKN 1 Magelang dan pihak DU/DI terkait.';
-    }
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+      _TipeLangkah.menunggu => (
+        AppColors.border,
+        AppColors.textPlaceholder,
+        LucideIcons.circle,
+        AppColors.textPlaceholder,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.apartment_rounded,
-                  color: Color(0xFF2563EB),
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  p.namaPerusahaan,
-                  style: GoogleFonts.poppins(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFF1E293B),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Text(
-                'Kondisi Pengajuan:',
-                style: GoogleFonts.poppins(
-                  fontSize: 12.5,
-                  color: const Color(0xFF64748B),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: badgeBg,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(badgeIcon, size: 13, color: badgeTextColor),
-                    const SizedBox(width: 4),
-                    Text(
-                      badgeText,
-                      style: GoogleFonts.poppins(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: badgeTextColor,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            descText,
-            style: GoogleFonts.poppins(
-              fontSize: 12.5,
-              color: const Color(0xFF475569),
-              height: 1.5,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ─── Card 2: Catatan Koordinator ───────────────────────────────────────────
-  // ─── Card 2: Catatan Koordinator ───────────────────────────────────────────
-  Widget _buildCatatanKoordinatorCard(PengajuanModel p) {
-    final bool isDiterima = p.status == 'disetujui' || p.status == 'approved';
-    final Color bgColor = isDiterima ? const Color(0xFFF0FDF4) : const Color(0xFFFEF2F2);
-    final Color borderColor = isDiterima ? const Color(0xFFBBF7D0) : const Color(0xFFFECACA);
-    final Color iconColor = isDiterima ? const Color(0xFF16A34A) : const Color(0xFFDC2626);
-    final Color titleColor = isDiterima ? const Color(0xFF15803D) : const Color(0xFFB91C1C);
-    final Color textColor = isDiterima ? const Color(0xFF166534) : const Color(0xFF991B1B);
-
-    final String text = isDiterima
-        ? (p.catatan != null && p.catatan!.isNotEmpty
-            ? p.catatan!
-            : 'Pengajuan kamu di ${p.namaPerusahaan} telah disetujui. Silakan hubungi Koordinator PKL untuk surat tugas dan arahan teknis.')
-        : (p.alasanPenolakan != null && p.alasanPenolakan!.isNotEmpty
-            ? p.alasanPenolakan!
-            : 'Kuota penerimaan di ${p.namaPerusahaan} belum tersedia atau telah penuh. Silakan pilih alternatif industri lain.');
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: borderColor),
-      ),
+      _TipeLangkah.ditolak => (AppColors.error, AppColors.textOnBrand, LucideIcons.x, AppColors.error),
+    };
+    return IntrinsicHeight(
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.info_outline_rounded, color: iconColor, size: 18),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          SizedBox(
+            width: 24,
+            child: Stack(
+              alignment: Alignment.topCenter,
               children: [
-                Text(
-                  'Catatan Koordinator:',
-                  style: GoogleFonts.poppins(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.bold,
-                    color: titleColor,
+                if (!terakhir)
+                  Positioned(top: 20, bottom: 0, child: Container(width: 2, color: AppColors.border)),
+                Container(
+                  width: 20,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    color: bg,
+                    shape: BoxShape.circle,
+                    boxShadow: const [BoxShadow(color: AppColors.surface, spreadRadius: 4)],
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  text,
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    color: textColor,
-                    height: 1.45,
-                  ),
+                  child: Icon(icon, size: 11, color: fg),
                 ),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  // ─── Card 3: Tahapan Verifikasi ────────────────────────────────────────────
-  Widget _buildTahapanVerifikasiCard(PengajuanModel p) {
-    final isDisetujui = p.status == 'disetujui' || p.status == 'approved';
-    final isDitolak = p.status == 'ditolak' || p.status == 'rejected';
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Tahapan Verifikasi',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF1E293B),
-            ),
-          ),
-          const SizedBox(height: 16),
-          if (isDisetujui) ..._buildStepsDiterima(p),
-          if (isDitolak) ..._buildStepsDitolak(p),
-          if (!isDisetujui && !isDitolak) ..._buildStepsMenunggu(p),
-        ],
-      ),
-    );
-  }
-
-  List<Widget> _buildStepsMenunggu(PengajuanModel p) {
-    final dateStr = p.createdAt ?? 'Telah dikirim';
-    return [
-      _buildStepItem(
-        icon: Icons.check_rounded,
-        iconColor: Colors.white,
-        iconBg: const Color(0xFF16A34A),
-        title: 'Pengajuan Tempat PKL',
-        subtitle: 'Pengajuan tempat PKL di ${p.namaPerusahaan} berhasil dikirim.',
-        dateText: dateStr,
-        badgeText: 'Selesai',
-        badgeColor: const Color(0xFF16A34A),
-        isLast: false,
-      ),
-      _buildStepItem(
-        icon: Icons.hourglass_top_rounded,
-        iconColor: const Color(0xFFD97706),
-        iconBg: const Color(0xFFFEF3C7),
-        title: 'Verifikasi & Peninjauan',
-        subtitle: 'Sedang ditinjau oleh Koordinator PKL SMKN 1 Magelang & ${p.namaPerusahaan}.',
-        badgeText: 'Sedang Berjalan',
-        badgeColor: const Color(0xFFD97706),
-        isLast: false,
-      ),
-      _buildStepItem(
-        icon: Icons.circle_outlined,
-        iconColor: const Color(0xFF94A3B8),
-        iconBg: const Color(0xFFF1F5F9),
-        title: 'Hasil Keputusan',
-        subtitle: 'Penetapan status persetujuan oleh Koordinator PKL.',
-        badgeText: 'Menunggu',
-        badgeColor: const Color(0xFF94A3B8),
-        isLast: true,
-      ),
-    ];
-  }
-
-  List<Widget> _buildStepsDiterima(PengajuanModel p) {
-    final dateStr = p.createdAt ?? 'Telah dikirim';
-    return [
-      _buildStepItem(
-        icon: Icons.check_rounded,
-        iconColor: Colors.white,
-        iconBg: const Color(0xFF16A34A),
-        title: 'Pengajuan Tempat PKL',
-        subtitle: 'Pengajuan tempat PKL di ${p.namaPerusahaan} berhasil dikirim.',
-        dateText: dateStr,
-        badgeText: 'Selesai',
-        badgeColor: const Color(0xFF16A34A),
-        isLast: false,
-      ),
-      _buildStepItem(
-        icon: Icons.check_rounded,
-        iconColor: Colors.white,
-        iconBg: const Color(0xFF16A34A),
-        title: 'Verifikasi',
-        subtitle: 'Disetujui oleh Koordinator PKL SMKN 1 Magelang & ${p.namaPerusahaan}.',
-        badgeText: 'Selesai',
-        badgeColor: const Color(0xFF16A34A),
-        isLast: false,
-      ),
-      _buildStepItem(
-        icon: Icons.check_rounded,
-        iconColor: Colors.white,
-        iconBg: const Color(0xFF16A34A),
-        title: 'Hasil Keputusan',
-        subtitle: 'Selamat! Permohonan PKL Anda resmi disetujui. Penempatan telah ditetapkan.',
-        badgeText: 'Diterima',
-        badgeColor: const Color(0xFF16A34A),
-        isLast: true,
-      ),
-    ];
-  }
-
-  List<Widget> _buildStepsDitolak(PengajuanModel p) {
-    final dateStr = p.createdAt ?? 'Telah dikirim';
-    return [
-      _buildStepItem(
-        icon: Icons.check_rounded,
-        iconColor: Colors.white,
-        iconBg: const Color(0xFF16A34A),
-        title: 'Pengajuan Tempat PKL',
-        subtitle: 'Pengajuan tempat PKL di ${p.namaPerusahaan} berhasil dikirim.',
-        dateText: dateStr,
-        badgeText: 'Selesai',
-        badgeColor: const Color(0xFF16A34A),
-        isLast: false,
-      ),
-      _buildStepItem(
-        icon: Icons.check_rounded,
-        iconColor: Colors.white,
-        iconBg: const Color(0xFF16A34A),
-        title: 'Verifikasi',
-        subtitle: 'Telah ditinjau oleh Koordinator PKL SMKN 1 Magelang & ${p.namaPerusahaan}.',
-        badgeText: 'Selesai',
-        badgeColor: const Color(0xFF16A34A),
-        isLast: false,
-      ),
-      _buildStepItem(
-        icon: Icons.close_rounded,
-        iconColor: Colors.white,
-        iconBg: const Color(0xFFDC2626),
-        title: 'Hasil Keputusan',
-        subtitle: p.alasanPenolakan != null && p.alasanPenolakan!.isNotEmpty
-            ? p.alasanPenolakan!
-            : 'Mohon maaf, kuota peserta PKL di ${p.namaPerusahaan} telah terisi penuh.',
-        badgeText: 'Tidak Diterima',
-        badgeColor: const Color(0xFFDC2626),
-        isLast: true,
-      ),
-    ];
-  }
-
-  Widget _buildStepItem({
-    required IconData icon,
-    required Color iconColor,
-    required Color iconBg,
-    required String title,
-    required String subtitle,
-    String? dateText,
-    required String badgeText,
-    required Color badgeColor,
-    required bool isLast,
-  }) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Icon and connecting line
-          Column(
-            children: [
-              Container(
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: Icon(icon, color: iconColor, size: 13),
-                ),
-              ),
-              if (!isLast)
-                Expanded(
-                  child: Container(
-                    width: 2,
-                    color: const Color(0xFFE2E8F0),
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(width: 12),
-          // Texts and status badge
+          const SizedBox(width: AppSpace.s8),
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(bottom: isLast ? 0 : 20),
+              padding: EdgeInsets.only(bottom: terakhir ? 0 : AppSpace.s24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1470,41 +1224,27 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
                     children: [
                       Expanded(
                         child: Text(
-                          title,
-                          style: GoogleFonts.poppins(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF1E293B),
-                          ),
+                          data.judul,
+                          style: AppText.labelMdSemibold.copyWith(color: AppColors.textSlate950),
                         ),
                       ),
                       Text(
-                        badgeText,
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: badgeColor,
-                        ),
+                        data.status,
+                        style:
+                            (data.tipe == _TipeLangkah.menunggu
+                                    ? AppText.captionSemibold
+                                    : AppText.captionMedium)
+                                .copyWith(color: statusColor),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle,
-                    style: GoogleFonts.poppins(
-                      fontSize: 11.5,
-                      color: const Color(0xFF64748B),
-                      height: 1.4,
-                    ),
-                  ),
-                  if (dateText != null) ...[
-                    const SizedBox(height: 3),
+                  const SizedBox(height: AppSpace.s2),
+                  Text(data.sub, style: AppText.labelMd.copyWith(color: AppColors.textPrimary)),
+                  if (data.info != null) ...[
+                    const SizedBox(height: AppSpace.s2),
                     Text(
-                      dateText,
-                      style: GoogleFonts.poppins(
-                        fontSize: 10.5,
-                        color: const Color(0xFF94A3B8),
-                      ),
+                      data.info!,
+                      style: AppText.captionSemibold.copyWith(color: AppColors.textPlaceholder),
                     ),
                   ],
                 ],
@@ -1515,122 +1255,65 @@ class _StatusPengajuanScreenState extends State<StatusPengajuanScreen>
       ),
     );
   }
+}
 
-  // ─── Card 4: Data Permohonan PKL ───────────────────────────────────────────
-  Widget _buildDataPermohonanCard(PengajuanModel p) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Data Permohonan PKL',
-            style: GoogleFonts.poppins(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF1E293B),
-            ),
-          ),
-          const SizedBox(height: 14),
-          const Divider(color: Color(0xFFF1F5F9), height: 1),
-          const SizedBox(height: 12),
-          _buildDataRow('Nama Instansi / DU/DI', p.namaPerusahaan),
-          if (p.alamat.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            _buildDataRow('Alamat Instansi', p.alamat),
-          ],
-          if (p.bidangUsaha.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            _buildDataRow('Bidang Usaha', p.bidangUsaha),
-          ],
-          if (p.namaKontak.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            _buildDataRow('Kontak Person', p.namaKontak),
-          ],
-          if (p.noTelepon.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            _buildDataRow('No. Telepon / WA', p.noTelepon),
-          ],
-          if (p.createdAt != null && p.createdAt!.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            _buildDataRow('Waktu Pengajuan', p.createdAt!),
-          ],
-          if (p.catatan != null && p.catatan!.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            _buildDataRow('Catatan Tambahan', p.catatan!),
-          ],
-        ],
-      ),
-    );
-  }
+/// State kosong mengikuti pola Figma "27B - Notifikasi - Kosong": ikon dalam
+/// lingkaran, judul, penjelasan, tombol opsional.
+class _KosongState extends StatelessWidget {
+  final IconData icon;
+  final String judul;
+  final String pesan;
+  final String? tombol;
+  final IconData? tombolIcon;
+  final VoidCallback? onTombol;
+  const _KosongState({
+    required this.icon,
+    required this.judul,
+    required this.pesan,
+    this.tombol,
+    this.tombolIcon,
+    this.onTombol,
+  });
 
-  Widget _buildDataRow(String label, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 140,
-          child: Text(
-            label,
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              color: const Color(0xFF64748B),
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s32, vertical: 48),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: const BoxDecoration(color: AppColors.brandSubtle, shape: BoxShape.circle),
+              child: Icon(icon, size: 28, color: AppColors.brand),
             ),
-          ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFF1E293B),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ─── Bottom Button (Pilih Tempat PKL Lain) ──────────────────────────────────
-  Widget _buildPilihTempatLainButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 48,
-      child: ElevatedButton.icon(
-        onPressed: () {
-          setState(() {
-            _tabController.animateTo(0);
-          });
-        },
-        icon: const Icon(Icons.apartment_rounded, size: 18),
-        label: Text(
-          'Pilih Tempat PKL Lain',
-          style: GoogleFonts.poppins(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF2563EB),
-          foregroundColor: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+            const SizedBox(height: AppSpace.s16),
+            Text(judul, textAlign: TextAlign.center, style: AppText.titleMd),
+            const SizedBox(height: AppSpace.s6),
+            Text(pesan, textAlign: TextAlign.center, style: AppText.bodySm),
+            if (tombol != null) ...[
+              const SizedBox(height: AppSpace.s20),
+              ElevatedButton(
+                onPressed: onTombol,
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (tombolIcon != null) ...[
+                      Icon(tombolIcon, size: 18, color: AppColors.textOnBrand),
+                      const SizedBox(width: AppSpace.s8),
+                    ],
+                    Text(tombol!, style: AppText.bodyMdSemibold.copyWith(color: AppColors.textOnBrand)),
+                  ],
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

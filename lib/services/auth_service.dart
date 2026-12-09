@@ -204,4 +204,30 @@ class AuthService {
       return null;
     }
   }
+
+  // ─── Update Password ──────────────────────────────────────────────────────
+
+  /// Ubah kata sandi akun yang sedang login (PUT /api/user/password).
+  /// Mengembalikan null jika berhasil, atau pesan error jika gagal.
+  Future<String?> ubahPassword({
+    required String currentPassword,
+    required String newPassword,
+    required String confirmation,
+  }) async {
+    try {
+      await _dio.put(
+        '/user/password',
+        data: {
+          'current_password': currentPassword,
+          'password': newPassword,
+          'password_confirmation': confirmation,
+        },
+      );
+      return null;
+    } on DioException catch (e) {
+      return ApiClient.parseErrorMessage(e);
+    } catch (e) {
+      return 'Terjadi kesalahan tidak terduga: $e';
+    }
+  }
 }

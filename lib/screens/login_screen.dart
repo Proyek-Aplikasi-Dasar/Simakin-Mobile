@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import '../providers/auth_provider.dart';
 
-/// LoginScreen — Halaman login yang terhubung ke API BE (Laravel Sanctum).
+import '../providers/auth_provider.dart';
+import '../theme/app_theme.dart';
+
+/// LoginScreen — sesuai Figma "00 - Login" (MOBILE — SISWA).
 ///
-/// Fitur:
-/// - Animated gradient background
-/// - Shake animation saat login gagal
-/// - Integrasi penuh ke AuthProvider (token tersimpan EncryptedSharedPreferences)
-/// - "Lupa password" placeholder untuk koordinasi offline
+/// - Login siswa memakai NIS + kata sandi (dikirim ke API sebagai `username`).
+/// - Shake animation saat login gagal, pesan error dari [AuthProvider].
+/// - GoRouter redirect ke /home otomatis setelah login sukses.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -16,58 +18,37 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen>
-    with TickerProviderStateMixin {
+class _LoginScreenState extends State<LoginScreen> with TickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
-  bool _rememberMe = false;
 
-  // Entry fade + slide animation
   late final AnimationController _entryController;
   late final Animation<double> _fadeAnim;
   late final Animation<Offset> _slideAnim;
 
-  // Shake animation untuk error
   late final AnimationController _shakeController;
   late final Animation<double> _shakeAnim;
-
-  // Animated gradient background
-  late final AnimationController _bgController;
 
   @override
   void initState() {
     super.initState();
-
-    _entryController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 750),
-    );
-    _fadeAnim =
-        CurvedAnimation(parent: _entryController, curve: Curves.easeOut);
+    _entryController = AnimationController(vsync: this, duration: const Duration(milliseconds: 600));
+    _fadeAnim = CurvedAnimation(parent: _entryController, curve: Curves.easeOut);
     _slideAnim = Tween<Offset>(
-      begin: const Offset(0, 0.07),
+      begin: const Offset(0, 0.04),
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _entryController, curve: Curves.easeOut));
 
-    _shakeController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 480),
-    );
+    _shakeController = AnimationController(vsync: this, duration: const Duration(milliseconds: 480));
     _shakeAnim = TweenSequence<double>([
       TweenSequenceItem(tween: Tween(begin: 0.0, end: -10.0), weight: 1),
       TweenSequenceItem(tween: Tween(begin: -10.0, end: 10.0), weight: 2),
       TweenSequenceItem(tween: Tween(begin: 10.0, end: -7.0), weight: 2),
       TweenSequenceItem(tween: Tween(begin: -7.0, end: 7.0), weight: 2),
       TweenSequenceItem(tween: Tween(begin: 7.0, end: 0.0), weight: 1),
-    ]).animate(
-        CurvedAnimation(parent: _shakeController, curve: Curves.linear));
-
-    _bgController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 5),
-    )..repeat(reverse: true);
+    ]).animate(CurvedAnimation(parent: _shakeController, curve: Curves.linear));
 
     _entryController.forward();
   }
@@ -78,7 +59,6 @@ class _LoginScreenState extends State<LoginScreen>
     _passwordController.dispose();
     _entryController.dispose();
     _shakeController.dispose();
-    _bgController.dispose();
     super.dispose();
   }
 
@@ -87,12 +67,10 @@ class _LoginScreenState extends State<LoginScreen>
     if (!_formKey.currentState!.validate()) return;
 
     final success = await context.read<AuthProvider>().login(
-          _usernameController.text.trim(),
-          _passwordController.text,
-        );
+      _usernameController.text.trim(),
+      _passwordController.text,
+    );
 
-    // Jika gagal → shake form + tampilkan error dari provider
-    // Jika sukses → GoRouter redirect ke /home via refreshListenable
     if (!success && mounted) {
       _shakeController.forward(from: 0);
     }
@@ -100,406 +78,218 @@ class _LoginScreenState extends State<LoginScreen>
 
   @override
   Widget build(BuildContext context) {
-    final authProvider = context.watch<AuthProvider>();
-    final bool isLoading = authProvider.isLoading;
-    final String? errorMessage = authProvider.errorMessage;
+    final auth = context.watch<AuthProvider>();
+    final isLoading = auth.isLoading;
+    final errorMessage = auth.errorMessage;
 
     return Scaffold(
-      body: AnimatedBuilder(
-        animation: _bgController,
-        builder: (context, child) {
-          final t = _bgController.value;
-          return Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color.lerp(
-                      const Color(0xFF0D47A1), const Color(0xFF1565C0), t)!,
-                  Color.lerp(
-                      const Color(0xFF1A56DB), const Color(0xFF0288D1), t)!,
-                  Color.lerp(
-                      const Color(0xFF1565C0), const Color(0xFF1A237E), t)!,
-                ],
-                stops: const [0.0, 0.55, 1.0],
-              ),
-            ),
-            child: child,
-          );
-        },
-        child: Stack(
-          children: [
-            _buildDecorativeCircles(),
-            SafeArea(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 24, vertical: 32),
-                  child: FadeTransition(
-                    opacity: _fadeAnim,
-                    child: SlideTransition(
-                      position: _slideAnim,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _buildLogoSection(),
-                          const SizedBox(height: 36),
-                          AnimatedBuilder(
-                            animation: _shakeAnim,
-                            builder: (context, child) => Transform.translate(
-                              offset: Offset(_shakeAnim.value, 0),
-                              child: child,
-                            ),
-                            child: _buildFormCard(isLoading, errorMessage),
+      backgroundColor: AppColors.canvas,
+      body: FadeTransition(
+        opacity: _fadeAnim,
+        child: SlideTransition(
+          position: _slideAnim,
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 390 + AppSpace.s32),
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        // Brand band biru 288px + dekorasi lingkaran (Figma 1480:35995).
+                        const Positioned(top: 0, left: 0, right: 0, child: _BrandBand()),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(AppSpace.s16, 240, AppSpace.s16, 0),
+                          child: Column(
+                            children: [
+                              AnimatedBuilder(
+                                animation: _shakeAnim,
+                                builder: (context, child) =>
+                                    Transform.translate(offset: Offset(_shakeAnim.value, 0), child: child),
+                                child: _buildFormCard(isLoading, errorMessage),
+                              ),
+                              const SizedBox(height: AppSpace.s16),
+                              _buildHelpNotice(),
+                              const SizedBox(height: AppSpace.s24),
+                            ],
                           ),
-                          const SizedBox(height: 24),
-                          _buildFooter(),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
+              // Footer menempel di bawah layar (atau setelah konten bila konten lebih tinggi).
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Align(alignment: Alignment.bottomCenter, child: _buildFooter()),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ─── Kartu form ─────────────────────────────────────────────────────────
+  Widget _buildFormCard(bool isLoading, String? errorMessage) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpace.s24),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
+        border: Border.all(color: AppColors.borderSubtle.withValues(alpha: 0.8)),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0D000000), offset: Offset(0, 10), blurRadius: 35, spreadRadius: -4),
+          BoxShadow(color: Color(0x08000000), offset: Offset(0, 2), blurRadius: 10, spreadRadius: -2),
+        ],
+      ),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Masuk Akun Siswa', style: AppText.headingSmBold),
+            const SizedBox(height: AppSpace.s6),
+            Text(
+              'Pakai NIS dan kata sandi dari sekolah.',
+              style: AppText.bodyMd.copyWith(color: AppColors.textStrong),
             ),
+            const SizedBox(height: AppSpace.s20),
+            if (errorMessage != null) ...[
+              _buildErrorBanner(errorMessage),
+              const SizedBox(height: AppSpace.s16),
+            ],
+            _buildLabel('NIS (Nomor Induk Siswa)'),
+            const SizedBox(height: AppSpace.s6),
+            TextFormField(
+              key: const Key('login_username_field'),
+              controller: _usernameController,
+              keyboardType: TextInputType.text,
+              textInputAction: TextInputAction.next,
+              enabled: !isLoading,
+              style: AppText.bodyMd,
+              onChanged: (_) => context.read<AuthProvider>().clearError(),
+              decoration: _inputDecoration(
+                hint: 'Contoh: 21.8492',
+                icon: LucideIcons.userRoundCheck,
+                iconSize: 16,
+              ),
+              validator: (v) => (v == null || v.trim().isEmpty) ? 'NIS tidak boleh kosong' : null,
+            ),
+            const SizedBox(height: AppSpace.s16),
+            _buildLabel('Password'),
+            const SizedBox(height: AppSpace.s6),
+            TextFormField(
+              key: const Key('login_password_field'),
+              controller: _passwordController,
+              obscureText: _obscurePassword,
+              textInputAction: TextInputAction.done,
+              enabled: !isLoading,
+              style: AppText.bodyMd,
+              onFieldSubmitted: (_) => isLoading ? null : _handleLogin(),
+              onChanged: (_) => context.read<AuthProvider>().clearError(),
+              decoration: _inputDecoration(hint: '••••••••', icon: LucideIcons.keyRound, iconSize: 20)
+                  .copyWith(
+                    suffixIcon: IconButton(
+                      tooltip: _obscurePassword ? 'Tampilkan kata sandi' : 'Sembunyikan kata sandi',
+                      icon: Icon(
+                        _obscurePassword ? LucideIcons.eyeOff : LucideIcons.eye,
+                        size: 20,
+                        color: AppColors.textTertiary,
+                      ),
+                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                    ),
+                  ),
+              validator: (v) {
+                if (v == null || v.isEmpty) return 'Password tidak boleh kosong';
+                if (v.length < 6) return 'Password minimal 6 karakter';
+                return null;
+              },
+            ),
+            const SizedBox(height: AppSpace.s16),
+            _buildLoginButton(isLoading),
           ],
         ),
       ),
     );
   }
 
-  // ─── Decorative Background Circles ────────────────────────────────────────
-  Widget _buildDecorativeCircles() {
-    return Stack(
-      children: [
-        Positioned(
-          top: -60,
-          right: -60,
-          child: Container(
-            width: 220,
-            height: 220,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.06),
-            ),
-          ),
-        ),
-        Positioned(
-          bottom: -80,
-          left: -40,
-          child: Container(
-            width: 280,
-            height: 280,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.05),
-            ),
-          ),
-        ),
-        Positioned(
-          top: 180,
-          left: -90,
-          child: Container(
-            width: 180,
-            height: 180,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.04),
-            ),
-          ),
-        ),
-      ],
+  Widget _buildLabel(String text) => Text(text, style: AppText.labelMdSemibold);
+
+  InputDecoration _inputDecoration({required String hint, required IconData icon, required double iconSize}) {
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      borderSide: const BorderSide(color: AppColors.borderStrong),
     );
-  }
-
-  // ─── Logo + App Name ────────────────────────────────────────────────────
-  Widget _buildLogoSection() {
-    return Column(
-      children: [
-        Container(
-          width: 84,
-          height: 84,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.2),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: const Icon(
-            Icons.school_rounded,
-            size: 46,
-            color: Color(0xFF1565C0),
-          ),
-        ),
-        const SizedBox(height: 16),
-        const Text(
-          'SimakIn',
-          style: TextStyle(
-            fontSize: 30,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-            letterSpacing: 0.5,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Sistem Informasi PKL • SMKN 1 Magelang',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 12.5,
-            color: Colors.white.withValues(alpha: 0.75),
-            letterSpacing: 0.2,
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ─── Form Card ──────────────────────────────────────────────────────────
-  Widget _buildFormCard(bool isLoading, String? errorMessage) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
-            blurRadius: 36,
-            offset: const Offset(0, 14),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // ── Card Header ──────────────────────────────────────────────
-              const Text(
-                'Masuk ke Akun',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF1A1A2E),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Gunakan username & password yang terdaftar di SMKN 1 Magelang',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: Colors.grey.shade500,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // ── Error Banner ─────────────────────────────────────────────
-              if (errorMessage != null) ...[
-                _buildErrorBanner(errorMessage),
-                const SizedBox(height: 16),
-              ],
-
-              // ── Username Field ──────────────────────────────────────────
-              TextFormField(
-                key: const Key('login_username_field'),
-                controller: _usernameController,
-                keyboardType: TextInputType.text,
-                textInputAction: TextInputAction.next,
-                enabled: !isLoading,
-                onChanged: (_) => context.read<AuthProvider>().clearError(),
-                decoration: _inputDecoration(
-                  label: 'Username',
-                  hint: 'Masukkan username kamu',
-                  icon: Icons.person_outline_rounded,
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Username tidak boleh kosong';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 14),
-
-              // ── Password Field ───────────────────────────────────────────
-              TextFormField(
-                key: const Key('login_password_field'),
-                controller: _passwordController,
-                obscureText: _obscurePassword,
-                textInputAction: TextInputAction.done,
-                enabled: !isLoading,
-                onFieldSubmitted: (_) => isLoading ? null : _handleLogin(),
-                onChanged: (_) => context.read<AuthProvider>().clearError(),
-                decoration: _inputDecoration(
-                  label: 'Password',
-                  hint: '••••••••',
-                  icon: Icons.lock_outline_rounded,
-                ).copyWith(
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscurePassword
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
-                      size: 20,
-                      color: Colors.grey.shade500,
-                    ),
-                    onPressed: () =>
-                        setState(() => _obscurePassword = !_obscurePassword),
-                  ),
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Password tidak boleh kosong';
-                  }
-                  if (value.length < 6) {
-                    return 'Password minimal 6 karakter';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 10),
-
-              // ── Remember Me & Lupa Password ──────────────────────────────
-              Row(
-                children: [
-                  SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: Checkbox(
-                      value: _rememberMe,
-                      onChanged: isLoading
-                          ? null
-                          : (v) =>
-                              setState(() => _rememberMe = v ?? false),
-                      activeColor: const Color(0xFF1565C0),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4)),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text('Ingat saya',
-                      style: TextStyle(
-                          fontSize: 12.5, color: Colors.grey.shade600)),
-                  const Spacer(),
-                  GestureDetector(
-                    onTap: isLoading
-                        ? null
-                        : () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: const Text(
-                                    'Hubungi koordinator PKL untuk reset password.'),
-                                behavior: SnackBarBehavior.floating,
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10)),
-                                duration: const Duration(seconds: 3),
-                              ),
-                            );
-                          },
-                    child: const Text(
-                      'Lupa password?',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: Color(0xFF1565C0),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 26),
-
-              // ── Login Button ─────────────────────────────────────────────
-              SizedBox(
-                height: 52,
-                child: ElevatedButton(
-                  key: const Key('login_button'),
-                  onPressed: isLoading ? null : _handleLogin,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1565C0),
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor:
-                        const Color(0xFF1565C0).withValues(alpha: 0.6),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
-                    elevation: 0,
-                  ),
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    child: isLoading
-                        ? const SizedBox(
-                            key: ValueKey('loading'),
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Row(
-                            key: ValueKey('label'),
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.login_rounded, size: 20),
-                              SizedBox(width: 8),
-                              Text(
-                                'Masuk',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.4,
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  InputDecoration _inputDecoration({
-    required String label,
-    required String hint,
-    required IconData icon,
-  }) {
     return InputDecoration(
-      labelText: label,
       hintText: hint,
-      prefixIcon: Icon(icon, size: 20),
+      hintStyle: AppText.bodyMd.copyWith(color: AppColors.textPlaceholder),
+      prefixIcon: Padding(
+        padding: const EdgeInsets.only(left: 15, right: AppSpace.s12),
+        child: Icon(icon, size: iconSize, color: AppColors.iconDefault),
+      ),
+      prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
       filled: true,
-      fillColor: const Color(0xFFF8F9FA),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade300),
+      fillColor: AppColors.surface,
+      isDense: true,
+      // Figma: tinggi field 48px.
+      constraints: const BoxConstraints(minHeight: 48),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+      border: border,
+      enabledBorder: border,
+      disabledBorder: border,
+      focusedBorder: border.copyWith(borderSide: const BorderSide(color: AppColors.brand, width: 1.5)),
+      errorBorder: border.copyWith(borderSide: const BorderSide(color: AppColors.error)),
+      focusedErrorBorder: border.copyWith(borderSide: const BorderSide(color: AppColors.error, width: 1.5)),
+      errorStyle: AppText.caption.copyWith(color: AppColors.error),
+    );
+  }
+
+  Widget _buildLoginButton(bool isLoading) {
+    return Padding(
+      padding: EdgeInsets.zero,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          boxShadow: const [BoxShadow(color: Color(0x592563EB), offset: Offset(0, 4), blurRadius: 7)],
+        ),
+        child: SizedBox(
+          height: 52,
+          child: ElevatedButton(
+            key: const Key('login_button'),
+            onPressed: isLoading ? null : _handleLogin,
+            style: ElevatedButton.styleFrom(
+              disabledBackgroundColor: AppColors.brand.withValues(alpha: 0.6),
+              disabledForegroundColor: AppColors.textOnBrand,
+            ),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: isLoading
+                  ? const SizedBox(
+                      key: ValueKey('loading'),
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.textOnBrand),
+                    )
+                  : Row(
+                      key: const ValueKey('label'),
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Masuk ke Aplikasi',
+                          style: AppText.bodyMdSemibold.copyWith(color: AppColors.textOnBrand),
+                        ),
+                        const SizedBox(width: AppSpace.s8),
+                        const Icon(LucideIcons.arrowRight, size: 19.2, color: AppColors.textOnBrand),
+                      ],
+                    ),
+            ),
+          ),
+        ),
       ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF1565C0), width: 2),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFD32F2F)),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFD32F2F), width: 2),
-      ),
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
     );
   }
 
@@ -507,23 +297,48 @@ class _LoginScreenState extends State<LoginScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF3F3),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFFFCDD2)),
+        color: AppColors.errorLight,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.errorBorder),
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline_rounded,
-              color: Color(0xFFD32F2F), size: 18),
+          const Icon(LucideIcons.circleAlert, color: AppColors.error, size: 18),
           const SizedBox(width: 10),
           Expanded(
+            child: Text(message, style: AppText.bodySm.copyWith(color: AppColors.error)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Kotak info kendala akses ───────────────────────────────────────────
+  Widget _buildHelpNotice() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: AppColors.brandSubtle.withValues(alpha: 0.7),
+        border: Border.all(color: AppColors.brandBorder.withValues(alpha: 0.7)),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: AppColors.brandMuted,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+            child: const Icon(LucideIcons.shieldCheck, size: 16, color: AppColors.brandHover),
+          ),
+          const SizedBox(width: AppSpace.s12),
+          Expanded(
             child: Text(
-              message,
-              style: const TextStyle(
-                fontSize: 12.5,
-                color: Color(0xFFD32F2F),
-                height: 1.4,
-              ),
+              'Tidak bisa masuk? Hubungi Guru Pembimbing atau Admin Hubin.',
+              style: AppText.caption.copyWith(color: AppColors.brandHover),
             ),
           ),
         ],
@@ -531,26 +346,75 @@ class _LoginScreenState extends State<LoginScreen>
     );
   }
 
-  // ─── Footer ─────────────────────────────────────────────────────────────
   Widget _buildFooter() {
-    return Column(
-      children: [
-        Text(
-          'SimakIn v1.0 • SMKN 1 Magelang',
-          style: TextStyle(
-            fontSize: 11.5,
-            color: Colors.white.withValues(alpha: 0.55),
-          ),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(AppSpace.s16, 0, AppSpace.s16, 28 + MediaQuery.paddingOf(context).bottom),
+      child: Text(
+        'Sistem Informasi Manajemen\nAktivitas & Kegiatan Industri',
+        textAlign: TextAlign.center,
+        style: AppText.labelMdMedium.copyWith(color: AppColors.textTertiary, height: 1.5),
+      ),
+    );
+  }
+}
+
+/// Brand band login: biru, sudut bawah 32, dua lingkaran dekorasi, logo, nama app & sekolah.
+class _BrandBand extends StatelessWidget {
+  const _BrandBand();
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
+      child: Container(
+        height: 288,
+        color: AppColors.brand,
+        child: Stack(
+          clipBehavior: Clip.hardEdge,
+          children: [
+            Positioned(
+              right: -90,
+              top: -110,
+              child: SvgPicture.asset('assets/figma/login_deco_kanan.svg', width: 246, height: 246),
+            ),
+            Positioned(
+              left: -90,
+              top: 150,
+              child: SvgPicture.asset('assets/figma/login_deco_kiri.svg', width: 200, height: 200),
+            ),
+            Positioned(
+              top: 56,
+              left: 0,
+              right: 0,
+              child: Center(child: SvgPicture.asset('assets/figma/logo_mark_80.svg', width: 80, height: 80)),
+            ),
+            Positioned(
+              top: 142,
+              left: 0,
+              right: 0,
+              child: Text(
+                'SimakIn',
+                textAlign: TextAlign.center,
+                style: AppText.headingLgBold.copyWith(
+                  color: AppColors.textOnBrand,
+                  letterSpacing: 0,
+                  height: 1.5,
+                ),
+              ),
+            ),
+            Positioned(
+              top: 184,
+              left: 0,
+              right: 0,
+              child: Text(
+                'SMK Negeri 1 Magelang',
+                textAlign: TextAlign.center,
+                style: AppText.bodyCompactMedium.copyWith(color: AppColors.textOnBrand, height: 1.5),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 3),
-        Text(
-          'Masalah login? Hubungi Tim IT Sekolah',
-          style: TextStyle(
-            fontSize: 11.5,
-            color: Colors.white.withValues(alpha: 0.45),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

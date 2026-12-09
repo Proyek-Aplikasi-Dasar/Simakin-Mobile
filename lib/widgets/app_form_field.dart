@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
@@ -140,7 +141,7 @@ class _AppFormFieldState extends State<AppFormField> {
               suffixIcon: widget.obscureText
                   ? IconButton(
                       icon: Icon(
-                        _obscure ? Icons.visibility_off_rounded : Icons.visibility_rounded,
+                        _obscure ? LucideIcons.eyeOff : LucideIcons.eye,
                         size: 18,
                         color: AppColors.textTertiary,
                       ),
@@ -228,7 +229,7 @@ class AppDropdownField<T> extends StatelessWidget {
           onChanged: enabled ? onChanged : null,
           validator: validator,
           style: GoogleFonts.poppins(fontSize: 14, color: AppColors.textPrimary),
-          icon: const Icon(Icons.keyboard_arrow_down_rounded,
+          icon: const Icon(LucideIcons.chevronDown,
               size: 20, color: AppColors.textSecondary),
           decoration: InputDecoration(
             hintText: hint,

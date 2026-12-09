@@ -1,5 +1,5 @@
 name: project_smkn1
-description: "A new Flutter project."
+description: "SimakIn - aplikasi PKL siswa SMK Negeri 1 Magelang."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -39,7 +39,7 @@ dependencies:
   dio: ^5.7.0
 
   # Secure Storage - untuk simpan token dengan aman
-  flutter_secure_storage: ^9.2.2
+  flutter_secure_storage: 11.2.0
 
   # Routing - untuk navigasi dengan guard/redirect
   go_router: ^14.6.1
@@ -49,6 +49,13 @@ dependencies:
 
   # Google Fonts - untuk Poppins (sesuai design SimakIn)
   google_fonts: ^6.2.1
+  image_picker: ^1.2.4
+  geolocator: ^14.0.2
+  file_picker: 13.5.0
+  flutter_svg: ^2.5.0
+  lucide_icons_flutter: ^4.0.3
+  url_launcher: ^6.3.3
+  camera: ^0.12.2
 
 dev_dependencies:
   flutter_test:
@@ -71,6 +78,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/figma/
 
   # To add assets to your application, add an assets section, like this:
   # assets:
